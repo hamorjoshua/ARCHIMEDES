@@ -1,4 +1,4 @@
-# ARCHIMEDES
+# 02 · Tile Grid
 Tactile Uncoverer
 
 ## Run
@@ -11,4 +11,4 @@ Plan a move on the board. The eye opens the full forecast. The arrow button reso
 
 The planner in `src/play.js` selects complete actions from `legalActions`. The interface uses `simulateAction` for previews and commits that same result. The existing save key, rules and offline update flow are preserved. The fonts and icons are bundled locally. See `public/NOTICE.txt` for licenses.
 
-Draft offers use roster order. The second growth placement can use the first as presence. Escalation follows the tier-addition rule from JANUS.
+Draft offers use roster order. The second growth placement can use the first as presence. Escalation follows the tier-addition rule from Hex Grid.
