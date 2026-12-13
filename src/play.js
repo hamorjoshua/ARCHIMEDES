@@ -21,7 +21,7 @@ export const guide = [
   ],
   [
     "Read the board",
-    "The number after ● counts presence. Other numbers show threat tiers, or Σ for total power. The three groups attack, escalate and spawn in rotation. Power minus shield of 2 or more adds a scar and removes one presence. Lose at five scars or no presence.",
+    "The number after ● counts presence. Other numbers show threat tiers, or P for total power. The three groups attack, escalate and spawn in rotation. Power minus shield of 2 or more adds a scar and removes one presence. Lose at five scars or no presence.",
   ],
   [
     "Raise the meter",

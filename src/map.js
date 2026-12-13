@@ -56,7 +56,7 @@ export const threats = (tiers) =>
   tiers.length
     ? tiers.length <= 4
       ? tiers.join("·")
-      : "Σ " + tiers.reduce((a, b) => a + b, 0)
+      : "P " + tiers.reduce((a, b) => a + b, 0)
     : "–";
 export function tierChanges(s, next, prefix) {
   return s.threats.flatMap((t, i) => {
