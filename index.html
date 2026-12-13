@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#151a1c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>ARCHIMEDES · Tactile Uncoverer</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple-touch-icon.png"></head>
+<body><main><header><span>Permutation 02 / 10</span><button id="rules">Rules</button></header><h1 id="name"></h1><h2 id="title"></h2><p id="goal"></p><section id="stats" aria-label="Run counters"></section><section id="board" aria-label="Board"></section><div id="summary"></div><section class="tray"><div class="row"><span class="label" id="phase"></span><button id="inspect" class="link">Inspect state</button></div><div id="fields"></div><div class="row"><span id="forecast" aria-live="polite"></span><button id="diff" class="link">Preview</button></div><footer><button id="reset">Restart</button><button id="commit">Commit</button></footer></section><small id="save"></small></main><aside id="game-update" hidden><button>Load update</button></aside><dialog id="modal"><div class="row"><h2 id="dialog-title"></h2><button id="close">Close</button></div><pre id="details"></pre></dialog><script type="text/plain" id="rule-text">Choose a growth mode and tracks to uncover. Select tiles in the order you want to spend them, then choose their targets. The small number after each node ID counts presence. The large numbers show threat tiers. Tile costs A–H are 1, 1, 0, 2, 2, 3, 1, 2.
+
+Permutation 2 — The Tactile Uncoverer (Code Name: ARCHIMEDES)
+Exact Topology & Initial State
+Graph: 9-Node Connected Graph ( N0–N8 in 3×3 layout with orthogonal edges + 4 diagonals to center
+N4   ).
+Adjacency Map: N0:[N1,N3,N4] ; N1:[N0,N2,N4] ; N2:[N1,N5,N4] ; N3:[N0,N4,N6] ; N4:[N0–N8
+except N4]    ; N5:[N2,N4,N8] ; N6:[N3,N4,N7] ; N7:[N4,N6,N8] ; N8:[N4,N5,N7] .
+Starting Presence: 1 Presence Token on N4 . Remaining 9 Tokens cover Tracks left-to-right: Output
+Track (base 1; covered [2,3,4,5,6] ); Capacity Track (base 1; covered [2,2,3,4] ).
+Starting Threats: N0=[1x T2] ; N2=[1x T1] ; N8=[1x T2] .
+Global Counters: turn = 1 (max 10); currency = 0 (carries over); meterP = 0 ; globalScars =
+0 (Defeat at 5).
+Victory Tiers (checked after every Tile): Tier I (0–5): 0 Threats total; Tier II (6–11): 0 T2/T3; Tier III (12–
+17): 0 T3; Tier IV (≥ 18): Immediate Victory. Crossing Tier II or III grants +1 Currency once.
+Complete Enumerated Ability Tile Table (4 Starter, 4 Draft Pool)
+Tile ID       Cost Range                          Effect                                           Pool
+TILE-A        1        Range 1                    Apply Shield 2 to target Node                    Starter
+TILE-B        1        Range 1                    Deal 1 Damage to Threats in target Node;         Starter
++1 Meter-P
+TILE-C        0        Range 0                    Push 1 Tier-1 to 1 adjacent Node; +1             Starter
+Meter-P
+TILE-D        2        Range 1 (Reinforced:       Deal 2 Damage to Threats in target Node          Starter
+2)
+TILE-E        2        Range 1              +3 Meter-P; Push 1 Tier-2 to 1 adjacent                Draft Pool
+Node
+TILE-F        3        Range 0 (Reinforced) Destroy 1 Tier-3 (or 2 Tier-2s); +1 Meter-P            Draft Pool
+TILE-G        1        Range 2              Apply Shield 3; if Attack blocked, +2                  Draft Pool
+Meter-P
+TILE-H        2        Range 1              Deal 1 Damage to target Node & all                     Draft Pool
+adjacent Nodes; +1 Meter-P
+
+Deterministic Resolution Algorithm (Per Turn)
+1. Growth Phase (choose 1): Mode A: Drag 1 leftmost covered Token from either Track onto a Node within
+Range 2 of existing Presence + draft 1 of 2 offered Draft Tiles (or +2 Currency if pool empty). Mode B:
+Drag 2 leftmost covered Tokens onto Node(s) within Range 1 + gain +1 Currency. Mode C: Return all
+SPENT Tiles to READY + gain +2 Currency.
+2. Income & Selection: Add highest uncovered Output value to currency . Select up to highest uncovered
+Capacity READY Tiles with summed Cost ≤ currency ; deduct Cost.
+3. Player Resolution: Resolve selected Tiles in chosen order ( Reinforced = Node with ≥ 2 Presence).
+Destroying T2 grants +1 Meter-P; T3 grants +2 Meter-P. Mark Tiles SPENT. Check Victory after every Tile.
+4. Automated Threat Phase (rotation by turn % 3 : Set 0= [N0,N4,N8] , Set 1= [N1,N3,N5] , Set 2=
+[N2,N6,N7] ): Active Set Attacks ( Power - Shield ≥ 2 → +1 Scar and permanently remove 1
+Presence from that Node without re-covering Tracks; check Defeat: presence == 0 or globalScars
+≥ 5 ). Next Set Escalates occupied Nodes. Following Set Spawns 1 T1 on lowest-ID Node adjacent to any
+Threat.
+5. Cleanup: Reset Shields to 0. If turn == 10 and Victory not met → DEFEAT. Else turn += 1 .</script><script type="module" src="./src/ui.js"></script><script type="module" src="./src/pwa.js"></script></body></html>
