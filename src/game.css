@@ -434,6 +434,12 @@
 }
 .tiles .choice {
   position: relative;
+}
+/* A long press on an order shows its reach, so it must never start a text
+   selection or a callout, on the card, its text or the gaps between cards
+   (a greyed card lets the press fall through to the list). */
+.tiles,
+.tiles * {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;

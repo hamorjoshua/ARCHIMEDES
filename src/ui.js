@@ -356,6 +356,7 @@ function showReach(card) {
     pop.classList.add("right");
   card.classList.add("holding");
   card.append(pop);
+  getSelection()?.removeAllRanges();
 }
 function endHold() {
   if (!hold) return;
@@ -390,6 +391,11 @@ document.addEventListener("pointermove", (e) => {
 });
 document.addEventListener("pointerup", endHold);
 document.addEventListener("pointercancel", endHold);
+// Belt and braces for browsers that still begin a selection on a long press.
+document.addEventListener("selectstart", (e) => {
+  const el = e.target.nodeType === 1 ? e.target : e.target.parentElement;
+  if (hold || el?.closest(".tiles")) e.preventDefault();
+});
 document.addEventListener("contextmenu", (e) => {
   if (e.target.closest?.(".tiles")) e.preventDefault();
 });
