@@ -432,3 +432,21 @@
   background: #eae8dbcc;
   opacity: 0.6;
 }
+.reach-marks {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  display: flex;
+  gap: 2px;
+}
+.reach-marks i {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #45614c;
+  color: #fcf7e8;
+  font: 700 10px/1 DM, sans-serif;
+  font-style: normal;
+}
