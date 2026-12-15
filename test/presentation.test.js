@@ -71,3 +71,27 @@ test("the reach preview matches where an order can be aimed", () => {
     assert.deepEqual(reach(s.presence, t), [...targets].sort(), t);
   }
 });
+
+test("aiming an order previews its effect on the map", () => {
+  const base = initRun();
+  base.threats = [[2, 3], [], [], [], [], [], [], [], []];
+  const aim = (t, draft) => {
+    const s = { ...structuredClone(base), phase: "Tiles", selected: [t] };
+    return view(s, legalActions(s), draft).board;
+  };
+  // Nothing is previewed until a township is chosen.
+  assert.doesNotMatch(aim("D", {}), /class="was"/);
+  // Militia sweep suppresses the riot and leaves the revolt.
+  const sweep = aim("D", { cell: "N0" });
+  assert.match(
+    sweep,
+    /class="was"><span class="incident">2<\/span><span class="incident">3<\/span><\/span> → <span class="now">Revolt</,
+  );
+  assert.match(sweep, /Reedbank, [^"]*\(after this order: 1 revolt\)/);
+  // Disperse bandits moves the riot to North Ford.
+  const moved = aim("E", { cell: "N0", dest: "N1" });
+  assert.match(moved, /class="now">Revolt</);
+  assert.match(moved, /class="was">Quiet<\/span> → <span class="now">Riot</);
+  // Post constables adds protection.
+  assert.match(aim("A", { cell: "N4" }), /class="adding">\+2</);
+});

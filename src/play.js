@@ -10,6 +10,7 @@ import {
 } from "./pieces.js";
 import { map, town, townships, unrest, tierChanges } from "./map.js";
 import { edges, holdable, reach } from "./rules.js";
+import { simulateAction } from "./engine.js";
 
 export const guide = [
   [
@@ -517,6 +518,14 @@ export function view(s, m, d) {
     action = m[0];
     verb = "Advance the calendar";
   }
+  // Aiming an order: once the target is set, preview its effect on the map,
+  // as appointments preview a new official.
+  const after =
+    (phase === "Tiles" || phase === "Held") &&
+    action &&
+    action[0] !== "Spend tile"
+      ? simulateAction(s, action)
+      : null;
   const grid = map((n) => {
     const node = "N" + n,
       count = s.presence[n],
@@ -524,22 +533,30 @@ export function view(s, m, d) {
       adding = appointed.filter((v) => v === node).length;
     const [event, glyph] = calendarEvent(n, s.turn);
     const tiers = s.threats[n];
-    const level =
-      tiers.length > 1
+    const next = after ? after.threats[n] : tiers,
+      changed = next.join() !== tiers.join(),
+      guard = after && phase === "Tiles" ? after.shield[n] - protection : 0;
+    // Unrest as the map shows it: a word for one incident, boxes for several.
+    const levelOf = (list) =>
+      list.length > 1
         ? [1, 2, 3]
             .map((t) => {
-              const total = tiers.filter((value) => value === t).length;
+              const total = list.filter((value) => value === t).length;
               return total
                 ? `<span class="incident">${t}${total > 1 ? "×" + total : ""}</span>`
                 : "";
             })
             .join("")
-        : ["Quiet", "Petition", "Riot", "Revolt"][tiers[0] || 0];
+        : ["Quiet", "Petition", "Riot", "Revolt"][list[0] || 0];
+    // While an order is aimed, a township it changes shows before → after.
+    const level = changed
+      ? `<span class="was">${levelOf(tiers)}</span> → <span class="now">${levelOf(next)}</span>`
+      : levelOf(tiers);
     return {
       body: `<span class="station">${icon(glyph)} ${townships[n]}</span>
         <span class="unrest">${level}</span>
-        <span class="post">${icon("official")} ${count}${adding ? ` <span class="adding">+${adding}</span>` : ""}${protection ? ` · ${icon("shield")} ${protection}` : ""}</span>`,
-      label: `${townships[n]}, ${event}, ${unrest(tiers)}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, protection ${protection}`,
+        <span class="post">${icon("official")} ${count}${adding ? ` <span class="adding">+${adding}</span>` : ""}${protection || guard ? ` · ${icon("shield")} ${protection}${guard ? ` <span class="adding">+${guard}</span>` : ""}` : ""}</span>`,
+      label: `${townships[n]}, ${event}, ${unrest(tiers)}${changed ? ` (after this order: ${unrest(next)})` : ""}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, protection ${protection}${guard ? `, +${guard} from this order` : ""}`,
       active: at.includes(node),
       plan: targets[node],
       style: [
