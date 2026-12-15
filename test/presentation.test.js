@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { id, name } from "../src/info.js";
-import { initRun, legalActions } from "../src/engine.js";
+import { initRun, legalActions, simulateAction } from "../src/engine.js";
+import { reach } from "../src/rules.js";
 import { view, guide } from "../src/play.js";
 
 const read = (path) =>
@@ -34,4 +35,30 @@ test("an order without an eligible township can be filed from the planner", () =
   assert.deepEqual(plan.action, moves[0]);
   assert.match(plan.prompt, /No township is within reach/);
   assert.equal(plan.verb, "File unused order");
+});
+
+test("morning orders preview the reach of the order being considered", () => {
+  const s = simulateAction(initRun(), ["Recover"]);
+  s.presence = [1, 0, 0, 0, 0, 0, 0, 0, 0];
+  const moves = legalActions(s);
+  assert.equal(view(s, moves, {}).board.includes("beyond"), false);
+  const plan = view(s, moves, { order: ["A"], focus: "A" });
+  assert.match(plan.controls, /Reach of Post constables/);
+  assert.match(plan.controls, /Reedbank, North Ford, West Weir, County Seat/);
+  assert.equal((plan.board.match(/node [^"]*\breach\b/g) || []).length, 4);
+  assert.equal((plan.board.match(/node [^"]*\bbeyond\b/g) || []).length, 5);
+});
+
+test("the reach preview matches where an order can be aimed", () => {
+  const s = initRun();
+  s.presence = [2, 0, 0, 0, 0, 0, 0, 0, 1];
+  for (const t of "ABCDEFGH") {
+    const aimed = { ...s, phase: "Tiles", selected: [t] };
+    const targets = new Set(
+      legalActions(aimed)
+        .filter((a) => a[1])
+        .map((a) => Number(a[1].slice(1))),
+    );
+    assert.deepEqual(reach(s.presence, t), [...targets].sort(), t);
+  }
 });
