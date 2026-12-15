@@ -1,9 +1,38 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#151a1c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>ARCHIMEDES · Tactile Uncoverer</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple-touch-icon.png">  <script type="module" crossorigin src="./assets/index-hx7CEBlv.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CUHPoewJ.css">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f3e9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>02 · Tile Grid</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <script type="module" crossorigin src="./assets/index-CVXVYUKp.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Bcb1pT_h.css">
 </head>
-<body><main><header><span>Permutation 02 / 10</span><button id="rules">Rules</button></header><h1 id="name"></h1><h2 id="title"></h2><p id="goal"></p><section id="stats" aria-label="Run counters"></section><section id="board" aria-label="Board"></section><div id="summary"></div><section class="tray"><div class="row"><span class="label" id="phase"></span><button id="inspect" class="link">Inspect state</button></div><div id="fields"></div><div class="row"><span id="forecast" aria-live="polite"></span><button id="diff" class="link">Preview</button></div><footer><button id="reset">Restart</button><button id="commit">Commit</button></footer></section><small id="save"></small></main><aside id="game-update" hidden><button>Load update</button></aside><dialog id="modal"><div class="row"><h2 id="dialog-title"></h2><button id="close">Close</button></div><pre id="details"></pre></dialog><script type="text/plain" id="rule-text">Choose a growth mode and tracks to uncover. Select tiles in the order you want to spend them, then choose their targets. The small number after each node ID counts presence. The large numbers show threat tiers. Tile costs A–H are 1, 1, 0, 2, 2, 3, 1, 2.
 
-Permutation 2 — The Tactile Uncoverer (Code Name: ARCHIMEDES)
+<body>
+    <div id="app">
+      <header></header>
+      <main>
+        <p id="goal"></p>
+        <section id="stats" aria-label="Run counters"></section>
+        <p id="storage" role="status"></p>
+        <div id="game"></div>
+        <div id="spoken" role="status" aria-live="polite"></div>
+      </main>
+    </div>
+    <aside id="game-update" hidden><button>Load update</button></aside>
+    <dialog aria-labelledby="heading">
+      <div class="modalbar"><h2 id="heading"></h2>
+      <button id="close" data-cmd="close" aria-label="Close"></button></div>
+        <div id="body"></div>
+    </dialog>
+    <script type="text/plain" id="rule-text">Choose a growth mode and tracks to uncover. Select tiles in the order you want to spend them, then choose their targets. The small number after each node ID counts presence. The large numbers show threat tiers. Tile costs A–H are 1, 1, 0, 2, 2, 3, 1, 2.
+
+02 · Tile Grid
 Exact Topology & Initial State
 Graph: 9-Node Connected Graph ( N0–N8 in 3×3 layout with orthogonal edges + 4 diagonals to center
 N4   ).
@@ -39,7 +68,8 @@ Range 2 of existing Presence + draft 1 of 2 offered Draft Tiles (or +2 Currency 
 Drag 2 leftmost covered Tokens onto Node(s) within Range 1 + gain +1 Currency. Mode C: Return all
 SPENT Tiles to READY + gain +2 Currency.
 2. Income & Selection: Add highest uncovered Output value to currency . Select up to highest uncovered
-Capacity READY Tiles with summed Cost ≤ currency ; deduct Cost.
+Capacity READY Tiles with summed Cost ≤ currency ; deduct Cost. One selected Tile other than A or G may be
+marked HELD (it still counts toward Capacity and is paid now).
 3. Player Resolution: Resolve selected Tiles in chosen order ( Reinforced = Node with ≥ 2 Presence).
 Destroying T2 grants +1 Meter-P; T3 grants +2 Meter-P. Mark Tiles SPENT. Check Victory after every Tile.
 4. Automated Threat Phase (rotation by turn % 3 : Set 0= [N0,N4,N8] , Set 1= [N1,N3,N5] , Set 2=
@@ -47,4 +77,8 @@ Destroying T2 grants +1 Meter-P; T3 grants +2 Meter-P. Mark Tiles SPENT. Check V
 Presence from that Node without re-covering Tracks; check Defeat: presence == 0 or globalScars
 ≥ 5 ). Next Set Escalates occupied Nodes. Following Set Spawns 1 T1 on lowest-ID Node adjacent to any
 Threat.
-5. Cleanup: Reset Shields to 0. If turn == 10 and Victory not met → DEFEAT. Else turn += 1 .</script></body></html>
+4b. Held Tile: If a Tile is HELD, resolve it now against the post-threat board (range from presence after the
+attack). Check Victory.
+5. Cleanup: Reset Shields to 0. If turn == 10 and Victory not met → DEFEAT. Else turn += 1 .</script>
+  </body>
+</html>

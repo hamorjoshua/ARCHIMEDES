@@ -1,8 +1,8 @@
 
 const scope = self.registration.scope;
 const prefix = `tactile-uncoverer:${scope}:`;
-const cacheName = prefix + '1b0995976295';
-const urls = ["index.html","apple-touch-icon.png","icon-192.png","icon-512.png","manifest.webmanifest","maskable-512.png","assets/index-CUHPoewJ.css","assets/index-hx7CEBlv.js"].map((path) => new URL(path, scope).href);
+const cacheName = prefix + '865c8f68d7e7';
+const urls = ["index.html","NOTICE.txt","apple-touch-icon.png","icon-192.png","icon-512.png","manifest.webmanifest","maskable-512.png","assets/fraunces-rT_7SC_4.woff2","assets/dm-sans-Xz1IZZA0.woff2","assets/index-Bcb1pT_h.css","assets/index-CVXVYUKp.js"].map((path) => new URL(path, scope).href);
 const index = new URL('index.html', scope).href;
 
 self.addEventListener('install', (event) => {

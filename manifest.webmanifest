@@ -1,12 +1,12 @@
 {
-  "name": "Tactile Uncoverer",
-  "short_name": "ARCHIMEDES",
+  "name": "02 \u00b7 Tile Grid",
+  "short_name": "Tile Grid",
   "description": "Uncover income and capacity. Raise Meter P to ease the clearance target.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#151a1c",
-  "theme_color": "#151a1c",
+  "background_color": "#f6f3e9",
+  "theme_color": "#f6f3e9",
   "icons": [
     {
       "src": "./icon-192.png",
