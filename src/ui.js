@@ -322,6 +322,88 @@ function togglePeek(b) {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closePeeks();
 });
+
+// Morning orders: press and hold an order card to see on the map which
+// townships it reaches. A short press still selects it; a hold does not.
+const HOLD_MS = 450;
+let hold = null,
+  swallowClick = false;
+function cardAt(e) {
+  const list = e.target.closest?.(".tiles");
+  if (!list) return null;
+  return [...list.querySelectorAll("[data-reach]")].find((card) => {
+    const r = card.getBoundingClientRect();
+    return (
+      e.clientX >= r.left &&
+      e.clientX <= r.right &&
+      e.clientY >= r.top &&
+      e.clientY <= r.bottom
+    );
+  });
+}
+function showReach(card) {
+  const within = card.dataset.reach.split(",").filter(Boolean).map(Number);
+  document.querySelectorAll(".map .node").forEach((node, n) => {
+    node.classList.toggle("reach", within.includes(n));
+    node.classList.toggle("beyond", !within.includes(n));
+  });
+  const pop = document.createElement("span");
+  pop.className = "reach-pop";
+  pop.textContent = card.dataset.reaches;
+  const list = card.parentElement.getBoundingClientRect(),
+    r = card.getBoundingClientRect();
+  if (r.left + r.width / 2 > list.left + list.width / 2)
+    pop.classList.add("right");
+  card.classList.add("holding");
+  card.append(pop);
+}
+function endHold() {
+  if (!hold) return;
+  clearTimeout(hold.timer);
+  if (hold.shown) {
+    swallowClick = true;
+    hold.card.classList.remove("holding");
+    hold.card.querySelector(".reach-pop")?.remove();
+    for (const node of document.querySelectorAll(".map .node"))
+      node.classList.remove("reach", "beyond");
+  }
+  hold = null;
+}
+document.addEventListener("pointerdown", (e) => {
+  endHold();
+  swallowClick = false;
+  const card = cardAt(e);
+  if (!card) return;
+  hold = { card, x: e.clientX, y: e.clientY, shown: false };
+  hold.timer = setTimeout(() => {
+    hold.shown = true;
+    showReach(card);
+  }, HOLD_MS);
+});
+document.addEventListener("pointermove", (e) => {
+  if (
+    hold &&
+    !hold.shown &&
+    Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10
+  )
+    endHold();
+});
+document.addEventListener("pointerup", endHold);
+document.addEventListener("pointercancel", endHold);
+document.addEventListener("contextmenu", (e) => {
+  if (e.target.closest?.(".tiles")) e.preventDefault();
+});
+// The click that ends a hold must not select or deselect the order.
+document.addEventListener(
+  "click",
+  (e) => {
+    if (!swallowClick) return;
+    swallowClick = false;
+    e.stopPropagation();
+    e.preventDefault();
+  },
+  true,
+);
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b?.classList.contains("peek")) closePeeks();
