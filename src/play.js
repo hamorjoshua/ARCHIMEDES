@@ -9,6 +9,7 @@ import {
   sum,
 } from "./pieces.js";
 import { map, threats, tierChanges } from "./map.js";
+import { holdable } from "./rules.js";
 export const objective = "Clear threats or reach 18 meter by turn 10.";
 export const guide = [
   [
@@ -18,6 +19,10 @@ export const guide = [
   [
     "Choose tiles in order",
     "Collect income after growth. Pick tiles within budget, then target them one by one. Start with a 2-damage tile on a tier 2. A tile with no legal target is spent.",
+  ],
+  [
+    "Hold a tile",
+    "Mark one chosen tile as held. You pay now, but it resolves after the threats, so you can aim it at what actually rose or spawned. Shields can't be held: they would expire unused.",
   ],
   [
     "Read the board",
@@ -169,7 +174,12 @@ export function view(s, m, d) {
   } else if (phase === "Select") {
     title = "Choose tiles";
     const order = d.order || [];
+    const held = order.includes(d.held) ? d.held : null;
     const cost = sum(order.map((t) => tiles[t][0]));
+    const chosen = (o, h) => [
+      ...(h ? [...o.filter((x) => x !== h), "Hold " + h] : o),
+      "Finish selection",
+    ];
     prompt = "Tap tiles in play order. " + tierGoal(s) + " to win.";
     controls =
       caption(
@@ -183,21 +193,45 @@ export function view(s, m, d) {
           const valid = m.some(
             (a) => a.join() === [...updated, "Finish selection"].join(),
           );
+          const keep = updated.includes(held) ? held : null;
           return tile(
             t,
-            valid ? { order: updated } : null,
+            valid ? { order: updated, held: keep } : null,
             ix >= 0,
             ix >= 0 ? ix + 1 + ". " : "",
           );
         })
         .join("")}</div>` +
+      (order.length
+        ? caption("Hold one for after the threats", held ? held + " held" : "None held") +
+          row(
+            pick("None", { order }, !held),
+            ...order.map((t) =>
+              pick(
+                "Hold " + t,
+                holdable(t) &&
+                  m.some((a) => a.join() === chosen(order, t).join())
+                  ? { order, held: t }
+                  : null,
+                t === held,
+              ),
+            ),
+          )
+        : "") +
       caption("Spent", s.spent.join(" · ") || "None");
-    action = m.find((a) => a.join() === [...order, "Finish selection"].join());
-    verb = order.length ? "Play " + order.join(" → ") : "Skip tile plays";
-  } else if (phase === "Tiles") {
-    const t = s.selected[0],
+    action = m.find((a) => a.join() === chosen(order, held).join());
+    const now = order.filter((t) => t !== held);
+    verb = order.length
+      ? [now.length ? "Play " + now.join(" → ") : "", held ? "hold " + held : ""]
+          .filter(Boolean)
+          .join(", ")
+      : "Skip tile plays";
+    if (verb[0] === "h") verb = "H" + verb.slice(1);
+  } else if (phase === "Tiles" || phase === "Held") {
+    const late = phase === "Held",
+      t = late ? s.held : s.selected[0],
       options = m.filter((a) => a[1] === d.cell);
-    title = "Tile " + t;
+    title = (late ? "Held tile " : "Tile ") + t;
     prompt = tiles[t][1] + ". " + tiles[t][2] + ".";
     const noTarget = m[0][0] === "Spend tile";
     if (noTarget) prompt += " No legal target. This tile must be spent.";
@@ -222,14 +256,24 @@ export function view(s, m, d) {
     action = noTarget ? m[0] : options.find((a) => a[2] === (d.dest || "Here"));
     missing = move ? "Choose a destination" : "Choose a highlighted node";
     verb = noTarget ? "Spend tile" : "Resolve tile " + t;
+    if (late) prompt = "The threats have moved. " + prompt;
     controls += caption(
       "Then",
-      s.selected.slice(1).join(" → ") || "Threat phase",
+      late
+        ? "Next turn"
+        : [
+            s.selected.slice(1).join(" → "),
+            "Threat phase",
+            s.held ? "held " + s.held : "",
+          ]
+            .filter(Boolean)
+            .join(" → "),
     );
   } else {
     title = "Threat phase";
     prompt =
-      "Attack first, then escalate occupied nodes and spawn. Check the forecast before advancing.";
+      "Attack first, then escalate occupied nodes and spawn. Check the forecast before advancing." +
+      (s.held ? ` Then aim held tile ${s.held}.` : "");
     action = m[0];
     verb = "Resolve threats";
   }
@@ -272,10 +316,11 @@ export function describe(s, a, n) {
     summary = `+${n.currency - s.currency} coins · ${capacity(n)} tile play${capacity(n) === 1 ? "" : "s"} available`;
     details.push("Ready tiles · " + n.ready.join(" "));
   } else if (s.phase === "Select")
-    summary = n.selected.length
-      ? `Spend ${s.currency - n.currency} coins · ${n.selected.join(" → ")}`
-      : "Go straight to threats";
-  else if (s.phase === "Tiles")
+    summary =
+      n.selected.length || n.held
+        ? `Spend ${s.currency - n.currency} coins · ${[n.selected.join(" → "), n.held ? "hold " + n.held : ""].filter(Boolean).join(" · ")}`
+        : "Go straight to threats";
+  else if (s.phase === "Tiles" || s.phase === "Held")
     summary = `+${n.meter - s.meter} meter · ${n.threats.flat().length} threats left`;
   else
     summary = `${spent ? spent + (spent === 1 ? " new scar" : " new scars") : "No new scars"} · ${sum(n.presence)} presence left`;

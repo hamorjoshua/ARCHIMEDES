@@ -27,7 +27,9 @@ A defensive engine-builder on a 3×3 graph. Uncovering presence tokens from your
 - Make the draft vary by seed, and randomise the starting threats a little.
 - A third track (e.g. Reach: placement range) to make uncovering choices richer.
 
-### Held tiles (absorbing JANUS / Hex Grid)
+### Held tiles (absorbing JANUS / Hex Grid): prototyped
+Now in the game for playtesting. Shields (A, G) can't be held. Shields reset after the held tile, so nothing carries into the next turn. The range question below is a one-line switch, `HELD_RANGE_FROM` in `src/rules.js` ("after" by default, or "before").
+
 JANUS's best idea is deferred aim: commit to a tool before the threats act, choose its target after. It needs a larger game to live in, and this one fits.
 
 **Rule (one sentence):** when selecting tiles, you may mark one as *held*. You pay for it now, but it resolves after the threat phase, aimed at the post-threat board.

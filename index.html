@@ -66,7 +66,8 @@ Range 2 of existing Presence + draft 1 of 2 offered Draft Tiles (or +2 Currency 
 Drag 2 leftmost covered Tokens onto Node(s) within Range 1 + gain +1 Currency. Mode C: Return all
 SPENT Tiles to READY + gain +2 Currency.
 2. Income & Selection: Add highest uncovered Output value to currency . Select up to highest uncovered
-Capacity READY Tiles with summed Cost ≤ currency ; deduct Cost.
+Capacity READY Tiles with summed Cost ≤ currency ; deduct Cost. One selected Tile other than A or G may be
+marked HELD (it still counts toward Capacity and is paid now).
 3. Player Resolution: Resolve selected Tiles in chosen order ( Reinforced = Node with ≥ 2 Presence).
 Destroying T2 grants +1 Meter-P; T3 grants +2 Meter-P. Mark Tiles SPENT. Check Victory after every Tile.
 4. Automated Threat Phase (rotation by turn % 3 : Set 0= [N0,N4,N8] , Set 1= [N1,N3,N5] , Set 2=
@@ -74,6 +75,8 @@ Destroying T2 grants +1 Meter-P; T3 grants +2 Meter-P. Mark Tiles SPENT. Check V
 Presence from that Node without re-covering Tracks; check Defeat: presence == 0 or globalScars
 ≥ 5 ). Next Set Escalates occupied Nodes. Following Set Spawns 1 T1 on lowest-ID Node adjacent to any
 Threat.
+4b. Held Tile: If a Tile is HELD, resolve it now against the post-threat board (range from presence after the
+attack). Check Victory.
 5. Cleanup: Reset Shields to 0. If turn == 10 and Victory not met → DEFEAT. Else turn += 1 .</script>
     <script type="module" src="./src/ui.js"></script>
     <script type="module" src="./src/pwa.js"></script>

@@ -48,3 +48,16 @@ test("ordered tile selection and pushes are reachable", () => {
   s.threats[4] = [1];
   checkPlans(simulateAction(s, ["C", "Finish selection"]));
 });
+
+test("held tile choices and post-threat targeting are reachable", () => {
+  const s = simulateAction(initRun(), ["Recover"]);
+  s.Capacity = 2;
+  s.currency = 5;
+  checkPlans(s);
+  const after = simulateAction(
+    simulateAction(s, ["Hold D", "Finish selection"]),
+    ["Resolve threats"],
+  );
+  assert.equal(after.phase, "Held");
+  checkPlans(after);
+});

@@ -11,6 +11,14 @@ export const edges = [
   [4, 5, 7],
 ];
 const costs = { A: 1, B: 1, C: 0, D: 2, E: 2, F: 3, G: 1, H: 2 };
+// Held tiles (from Hex Grid): one selected tile may be held. It is paid for now
+// and resolves after the threat phase, aimed at the post-threat board.
+// Playtest switch: where can a held tile reach?
+//   "after"  - range from presence as it stands after the attack (losses count)
+//   "before" - range from presence when the tiles were chosen
+export const HELD_RANGE_FROM = "after";
+// Shields reset at the end of the turn, so holding one would only waste it.
+export const holdable = (t) => t !== "A" && t !== "G";
 export function initial(seed = 1) {
   return {
     seed,
@@ -29,6 +37,8 @@ export function initial(seed = 1) {
     spent: [],
     pool: [..."EFGH"],
     selected: [],
+    held: null,
+    heldPresence: null,
   };
 }
 function reachable(p, r, min = 1) {
@@ -65,8 +75,16 @@ export function choices(s) {
   }
   if (s.phase === "Select") {
     const cap = [1, 2, 2, 3, 4][s.Capacity];
+    const seen = new Set();
+    const add = (a) => {
+      const k = a.join();
+      if (!seen.has(k)) seen.add(k), out.push(a);
+    };
     function plans(p, cost) {
-      out.push([...p, "Finish selection"]);
+      add([...p, "Finish selection"]);
+      for (const t of p)
+        if (holdable(t))
+          add([...p.filter((x) => x !== t), "Hold " + t, "Finish selection"]);
       if (p.length === cap) return;
       for (const t of s.ready)
         if (!p.includes(t) && cost + costs[t] <= s.currency)
@@ -76,10 +94,15 @@ export function choices(s) {
     return out;
   }
   if (s.phase === "Threat") return [["Resolve threats"]];
-  const t = s.selected[0],
+  const held = s.phase === "Held",
+    t = held ? s.held : s.selected[0],
+    from =
+      held && HELD_RANGE_FROM === "before" && s.heldPresence
+        ? s.heldPresence
+        : s.presence,
     radius = { A: 1, B: 1, C: 0, D: 1, E: 1, F: 0, G: 2, H: 1 }[t],
-    targets = reachable(s.presence, radius, t === "F" ? 2 : 1);
-  if (t === "D") targets.push(...reachable(s.presence, 2, 2));
+    targets = reachable(from, radius, t === "F" ? 2 : 1);
+  if (t === "D") targets.push(...reachable(from, 2, 2));
   for (const n of new Set(targets)) {
     const dest =
       (t === "C" && s.threats[n].includes(1)) ||
@@ -119,38 +142,27 @@ export function resolve(s, [a, b, c, ...rest]) {
     return;
   }
   if (s.phase === "Select") {
-    s.selected = [a, b, c, ...rest].filter(
+    const picks = [a, b, c, ...rest].filter(
       (t) => t && t !== "Finish selection",
     );
-    s.currency -= sum(s.selected.map((t) => costs[t]));
+    const hold = picks.find((t) => t.startsWith("Hold "));
+    s.selected = picks.filter((t) => t !== hold);
+    s.held = hold ? hold.slice(5) : null;
+    s.heldPresence = hold ? [...s.presence] : null;
+    s.currency -= sum([...s.selected, s.held].filter(Boolean).map((t) => costs[t]));
     s.phase = s.selected.length ? "Tiles" : "Threat";
     return;
   }
   if (s.phase === "Tiles") {
-    const t = s.selected.shift(),
-      n = +(b || "").slice(1),
-      d = +(c || "").slice(1),
-      targets = s.threats[n];
-    take(s.ready, t);
-    s.spent.push(t);
-    if (a !== "Spend tile") {
-      if (t === "A" || t === "G") s.shield[n] += t === "A" ? 2 : 3;
-      if (t === "G") s.bonus.push(n);
-      if (t === "B" || t === "D") meter(s, hit(targets, t === "B" ? 1 : 2));
-      if (t === "C" || t === "E") {
-        const tier = t === "C" ? 1 : 2;
-        if (take(targets, tier)) s.threats[d].push(tier);
-      }
-      if (t === "F") {
-        if (take(targets, 3)) meter(s, 2);
-        else for (let i = 0; i < 2; i++) if (take(targets, 2)) meter(s, 1);
-      }
-      if (t === "H")
-        for (const j of [n, ...edges[n]]) meter(s, hit(s.threats[j], 1));
-      meter(s, { B: 1, C: 1, E: 3, F: 1, H: 1 }[t] || 0);
-    }
-    check(s);
+    playTile(s, s.selected.shift(), a, b, c);
     s.phase = s.selected.length ? "Tiles" : "Threat";
+    return;
+  }
+  if (s.phase === "Held") {
+    playTile(s, s.held, a, b, c);
+    s.held = null;
+    s.heldPresence = null;
+    if (!s.result) endTurn(s);
     return;
   }
   const sets = [
@@ -181,9 +193,38 @@ export function resolve(s, [a, b, c, ...rest]) {
     edges[n].some((i) => s.threats[i].length),
   );
   if (spawn !== undefined) s.threats[spawn].push(1);
+  if (s.held) s.phase = "Held";
+  else endTurn(s);
+}
+// Shields and block bonuses last until the end of the turn, after any held tile.
+function endTurn(s) {
   s.shield.fill(0);
   s.bonus = [];
   s.phase = "Growth";
   if (s.turn === 10) s.result = "Defeat";
   else s.turn++;
+}
+function playTile(s, t, a, b, c) {
+  const n = +(b || "").slice(1),
+    d = +(c || "").slice(1),
+    targets = s.threats[n];
+  take(s.ready, t);
+  s.spent.push(t);
+  if (a !== "Spend tile") {
+    if (t === "A" || t === "G") s.shield[n] += t === "A" ? 2 : 3;
+    if (t === "G") s.bonus.push(n);
+    if (t === "B" || t === "D") meter(s, hit(targets, t === "B" ? 1 : 2));
+    if (t === "C" || t === "E") {
+      const tier = t === "C" ? 1 : 2;
+      if (take(targets, tier)) s.threats[d].push(tier);
+    }
+    if (t === "F") {
+      if (take(targets, 3)) meter(s, 2);
+      else for (let i = 0; i < 2; i++) if (take(targets, 2)) meter(s, 1);
+    }
+    if (t === "H")
+      for (const j of [n, ...edges[n]]) meter(s, hit(s.threats[j], 1));
+    meter(s, { B: 1, C: 1, E: 3, F: 1, H: 1 }[t] || 0);
+  }
+  check(s);
 }
