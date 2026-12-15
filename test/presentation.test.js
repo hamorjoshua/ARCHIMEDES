@@ -37,25 +37,25 @@ test("an order without an eligible township can be filed from the planner", () =
   assert.equal(plan.verb, "File unused order");
 });
 
-test("morning orders preview the reach of the order being considered", () => {
+test("each morning order card carries the reach shown while it is held", () => {
   const s = simulateAction(initRun(), ["Recover"]);
   s.presence = [1, 0, 0, 0, 0, 0, 0, 0, 0];
   const moves = legalActions(s);
-  assert.equal(view(s, moves, {}).board.includes("beyond"), false);
-  const plan = view(s, moves, { order: ["A"] });
-  assert.match(plan.controls, /Reach of Post constables/);
-  assert.match(plan.controls, /Reedbank, North Ford, West Weir, County Seat/);
-  assert.equal((plan.board.match(/node [^"]*\breach\b/g) || []).length, 4);
-  assert.equal((plan.board.match(/node [^"]*\bbeyond\b/g) || []).length, 5);
-  assert.doesNotMatch(plan.board, /reach-marks/);
-  // Two orders: Escort petitioners reaches only Reedbank, so the neighbours
-  // reached by Post constables alone carry a badge for order 1.
-  const both = view(s, moves, { order: ["A", "C"] });
-  assert.match(both.controls, /Reach of 1\. Post constables/);
-  assert.match(both.controls, /Reach of 2\. Escort petitioners/);
-  assert.equal((both.board.match(/class="reach-marks"/g) || []).length, 3);
-  assert.match(both.board, /North Ford, within reach of order 1,/);
-  assert.match(both.board, /Reedbank, within reach,/);
+  // Selecting orders no longer changes the map.
+  const plan = view(s, moves, { order: ["A", "C"] });
+  assert.doesNotMatch(plan.board, /\b(reach|beyond)\b/);
+  const card = (name) =>
+    plan.controls.split("<button ").find((b) => b.includes(name + "<"));
+  assert.match(card("Post constables"), /data-reach="0,1,3,4"/);
+  assert.match(
+    card("Post constables"),
+    /data-reaches="Reaches Reedbank, North Ford, West Weir, County Seat"/,
+  );
+  assert.match(card("Escort petitioners"), /data-reach="0"/);
+  assert.match(
+    card("Escort petitioners"),
+    /aria-label="[^"]*Reaches Reedbank\."/,
+  );
 });
 
 test("the reach preview matches where an order can be aimed", () => {
