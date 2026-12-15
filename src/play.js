@@ -10,6 +10,7 @@ import {
 } from "./pieces.js";
 import { map, town, townships, unrest, tierChanges } from "./map.js";
 import { edges, holdable, reach } from "./rules.js";
+import { simulateAction } from "./engine.js";
 
 export const guide = [
   [
@@ -73,6 +74,18 @@ const tiles = {
   ],
 };
 const orderName = (t) => tiles[t][1];
+// What each order does, in plain words, for players who have not learned the
+// keywords. Petitions have strength 1, riots 2 and revolts 3.
+const plain = {
+  A: "Adds 2 protection here until the period ends. At collection, unrest breaks through only if its strength is at least 2 more than the protection.",
+  B: "Removes one petition here. +1 assessment, even if there is none.",
+  C: "Moves one petition from here to a neighbouring township. +1 assessment, even if there is none.",
+  D: "Removes a riot here, or up to two petitions. +1 assessment per riot removed.",
+  E: "Moves one riot from here to a neighbouring township. +3 assessment, even if there is none.",
+  F: "Removes a revolt here, or up to two riots. +1 assessment, plus 2 for the revolt or 1 per riot.",
+  G: "Adds 3 protection here until the period ends. +2 assessment if it holds off an eruption at collection.",
+  H: "Removes one petition here and in each neighbouring township. +1 assessment.",
+};
 const orderList = (ids) => ids.map(orderName).join(" · ");
 const capacity = (s) => [1, 2, 2, 3, 4][s.Capacity];
 const tracks = { Output: "Revenue", Capacity: "Orders" };
@@ -132,7 +145,7 @@ function lineup(s, offers, selected) {
     // Every other order opens a small card, anchored to it, saying what it does.
     peek = (t, style = "", note = "") => {
       const [cost, name, effect, range] = tiles[t];
-      return `<li class="${style}"><button class="peek" aria-expanded="false" aria-controls="peek-${t}">${name}${note ? `<small>${note}</small>` : ""}</button><span class="peek-pop" id="peek-${t}" role="note" hidden><strong>${name}<span class="price">${icon("coins")} ${cost}</span></strong>${effect}<small>${range}</small></span></li>`;
+      return `<li class="${style}"><button class="peek" aria-expanded="false" aria-controls="peek-${t}">${name}${note ? `<small>${note}</small>` : ""}</button><span class="peek-pop" id="peek-${t}" role="note" hidden><strong>${name}<span class="price">${icon("coins")} ${cost}</span></strong>${plain[t]}<small>${range}</small></span></li>`;
     };
   return `<ul class="lineup" aria-label="Orders after this appointment">
     <li class="lineup-label" aria-hidden="true" style="grid-column:1 / -1">Orders after adoption</li>
@@ -433,11 +446,12 @@ export function view(s, m, d) {
           )
             .replace(
               "<button ",
-              `<button data-reach="${within.join(",")}" data-reaches="${esc(reaches)}" `,
+              `<button data-reach="${within.join(",")}" data-reaches="${esc(plain[t] + " " + reaches + ".")}" `,
             )
             .replace(
               /aria-label="([^"]*)"/,
-              (_, text) => `aria-label="${text} ${esc(reaches)}."`,
+              (_, text) =>
+                `aria-label="${text} ${esc(plain[t] + " " + reaches)}."`,
             );
         })
         .join("")}</div>` +
@@ -517,6 +531,14 @@ export function view(s, m, d) {
     action = m[0];
     verb = "Advance the calendar";
   }
+  // Aiming an order (once its target is set) and tax collection preview their
+  // effect on the map, as appointments preview a new official.
+  const after =
+    (phase === "Tiles" || phase === "Held" || phase === "Threat") &&
+    action &&
+    action[0] !== "Spend tile"
+      ? simulateAction(s, action)
+      : null;
   const grid = map((n) => {
     const node = "N" + n,
       count = s.presence[n],
@@ -524,26 +546,40 @@ export function view(s, m, d) {
       adding = appointed.filter((v) => v === node).length;
     const [event, glyph] = calendarEvent(n, s.turn);
     const tiers = s.threats[n];
-    const level =
-      tiers.length > 1
+    const next = after ? after.threats[n] : tiers,
+      changed = next.join() !== tiers.join(),
+      guard = after && phase === "Tiles" ? after.shield[n] - protection : 0,
+      lost = after ? count - after.presence[n] : 0,
+      erupts =
+        phase === "Threat" &&
+        event === "Collection" &&
+        sum(tiers) - protection >= 2;
+    // Unrest as the map shows it: a word for one incident, boxes for several.
+    const levelOf = (list) =>
+      list.length > 1
         ? [1, 2, 3]
             .map((t) => {
-              const total = tiers.filter((value) => value === t).length;
+              const total = list.filter((value) => value === t).length;
               return total
                 ? `<span class="incident">${t}${total > 1 ? "×" + total : ""}</span>`
                 : "";
             })
             .join("")
-        : ["Quiet", "Petition", "Riot", "Revolt"][tiers[0] || 0];
+        : ["Quiet", "Petition", "Riot", "Revolt"][list[0] || 0];
+    // While an order is aimed, a township it changes shows before → after.
+    const level = changed
+      ? `<span class="was">${levelOf(tiers)}</span> → <span class="now">${levelOf(next)}</span>`
+      : levelOf(tiers);
     return {
       body: `<span class="station">${icon(glyph)} ${townships[n]}</span>
         <span class="unrest">${level}</span>
-        <span class="post">${icon("official")} ${count}${adding ? ` <span class="adding">+${adding}</span>` : ""}${protection ? ` · ${icon("shield")} ${protection}` : ""}</span>`,
-      label: `${townships[n]}, ${event}, ${unrest(tiers)}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, protection ${protection}`,
+        <span class="post">${icon("official")} ${count}${adding ? ` <span class="adding">+${adding}</span>` : ""}${lost ? ` <span class="adding">−${lost}</span>` : ""}${protection || guard ? ` · ${icon("shield")} ${protection}${guard ? ` <span class="adding">+${guard}</span>` : ""}` : ""}</span>`,
+      label: `${townships[n]}, ${event}, ${unrest(tiers)}${changed ? ` (after ${phase === "Threat" ? "collection" : "this order"}: ${unrest(next)})` : ""}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, protection ${protection}${guard ? `, +${guard} from this order` : ""}${erupts ? `, breaks through at collection: +1 disgrace${lost ? ", one official lost" : ""}` : ""}`,
       active: at.includes(node),
       plan: targets[node],
       style: [
         n === 4 ? "seat" : "",
+        erupts ? "erupts" : "",
         tiers.length ? "troubled" : "",
         count ? "staffed" : "",
       ].join(" "),
@@ -554,7 +590,8 @@ export function view(s, m, d) {
       `<div class="map-heading"><div><p class="overline">Township map</p><h2>Sedgewater County</h2></div><span class="north" aria-label="North is up">↑<small>N</small></span></div>` +
       grid +
       `<div class="calendar"><strong>Tax calendar</strong><div>${calendar.map(([name, glyph]) => `<span>${icon(glyph)} ${name}</span>`).join("")}</div></div>
-      <div class="map-key">${icon("official")} Officials &nbsp;·&nbsp; ${icon("shield")} Protection <button class="text" data-cmd="towns">Township register ${icon("chevron-right")}</button></div>`,
+      <div class="map-key">${icon("official")} Officials &nbsp;·&nbsp; ${icon("shield")} Protection <button class="text" data-cmd="towns">Township register ${icon("chevron-right")}</button></div>
+      <div class="map-key incident-key"><span class="incident">1</span> Petition &nbsp;·&nbsp; <span class="incident">2</span> Riot &nbsp;·&nbsp; <span class="incident">3</span> Revolt &nbsp;·&nbsp; the number is its strength</div>`,
     title,
     prompt,
     action,
