@@ -178,7 +178,7 @@ export function view(s, m, d) {
     missing = "",
     at = [],
     appointed = [],
-    // Morning orders: the townships the order being considered can reach.
+    // Morning orders: for each selected order, the townships it can reach.
     preview = null,
     targets = {};
   if (phase === "Growth") {
@@ -412,9 +412,7 @@ export function view(s, m, d) {
           const keep = updated.includes(held) ? held : null;
           return tile(
             t,
-            valid
-              ? { order: updated, held: keep, focus: ix < 0 ? t : undefined }
-              : null,
+            valid ? { order: updated, held: keep } : null,
             ix >= 0,
             ix >= 0 ? ix + 1 + ". " : "",
           );
@@ -441,17 +439,21 @@ export function view(s, m, d) {
         : "") +
       caption("Spent orders", orderList(s.spent) || "None");
     action = m.find((a) => a.join() === chosen(order, held).join());
-    const focus = order.includes(d.focus) ? d.focus : order.at(-1);
-    if (focus) {
-      preview = reach(s.presence, focus);
-      const names = preview.map((n) => townships[n]);
+    if (order.length) {
+      preview = order.map((t) => reach(s.presence, t));
       controls =
-        caption(
-          "Reach of " + orderName(focus),
-          names.length === 9
-            ? "Every township"
-            : names.join(", ") || "No township",
-        ) + controls;
+        order
+          .map((t, i) => {
+            const names = preview[i].map((n) => townships[n]);
+            return caption(
+              (order.length > 1 ? `Reach of ${i + 1}. ` : "Reach of ") +
+                orderName(t),
+              names.length === 9
+                ? "Every township"
+                : names.join(", ") || "No township",
+            );
+          })
+          .join("") + controls;
     }
 
     verb = order.length ? "Requisition orders" : "Issue no orders";
@@ -508,6 +510,12 @@ export function view(s, m, d) {
     action = m[0];
     verb = "Advance the calendar";
   }
+  // Which selected orders reach each township. Badges name them only where
+  // some selected orders reach and others do not.
+  const reachedBy = (n) =>
+    preview
+      ? preview.flatMap((set, i) => (set.includes(n) ? [i + 1] : []))
+      : [];
   const grid = map((n) => {
     const node = "N" + n,
       count = s.presence[n],
@@ -526,15 +534,17 @@ export function view(s, m, d) {
             })
             .join("")
         : ["Quiet", "Petition", "Riot", "Revolt"][tiers[0] || 0];
+    const by = reachedBy(n),
+      partial = by.length && by.length < (preview || []).length;
     return {
-      body: `<span class="station">${icon(glyph)} ${townships[n]}</span>
+      body: `${partial ? `<span class="reach-marks" aria-hidden="true">${by.map((i) => `<i>${i}</i>`).join("")}</span>` : ""}<span class="station">${icon(glyph)} ${townships[n]}</span>
         <span class="unrest">${level}</span>
         <span class="post">${icon("official")} ${count}${adding ? ` <span class="adding">+${adding}</span>` : ""}${protection ? ` · ${icon("shield")} ${protection}` : ""}</span>`,
-      label: `${townships[n]}${preview ? (preview.includes(n) ? ", within reach" : ", out of reach") : ""}, ${event}, ${unrest(tiers)}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, protection ${protection}`,
+      label: `${townships[n]}${!preview ? "" : !by.length ? ", out of reach" : partial ? `, within reach of order${by.length > 1 ? "s" : ""} ${by.join(" and ")}` : ", within reach"}, ${event}, ${unrest(tiers)}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, protection ${protection}`,
       active: at.includes(node),
       plan: targets[node],
       style: [
-        preview ? (preview.includes(n) ? "reach" : "beyond") : "",
+        preview ? (by.length ? "reach" : "beyond") : "",
         n === 4 ? "seat" : "",
         tiers.length ? "troubled" : "",
         count ? "staffed" : "",

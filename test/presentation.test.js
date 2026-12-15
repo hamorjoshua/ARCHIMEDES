@@ -42,11 +42,20 @@ test("morning orders preview the reach of the order being considered", () => {
   s.presence = [1, 0, 0, 0, 0, 0, 0, 0, 0];
   const moves = legalActions(s);
   assert.equal(view(s, moves, {}).board.includes("beyond"), false);
-  const plan = view(s, moves, { order: ["A"], focus: "A" });
+  const plan = view(s, moves, { order: ["A"] });
   assert.match(plan.controls, /Reach of Post constables/);
   assert.match(plan.controls, /Reedbank, North Ford, West Weir, County Seat/);
   assert.equal((plan.board.match(/node [^"]*\breach\b/g) || []).length, 4);
   assert.equal((plan.board.match(/node [^"]*\bbeyond\b/g) || []).length, 5);
+  assert.doesNotMatch(plan.board, /reach-marks/);
+  // Two orders: Escort petitioners reaches only Reedbank, so the neighbours
+  // reached by Post constables alone carry a badge for order 1.
+  const both = view(s, moves, { order: ["A", "C"] });
+  assert.match(both.controls, /Reach of 1\. Post constables/);
+  assert.match(both.controls, /Reach of 2\. Escort petitioners/);
+  assert.equal((both.board.match(/class="reach-marks"/g) || []).length, 3);
+  assert.match(both.board, /North Ford, within reach of order 1,/);
+  assert.match(both.board, /Reedbank, within reach,/);
 });
 
 test("the reach preview matches where an order can be aimed", () => {
