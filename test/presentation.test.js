@@ -22,3 +22,16 @@ test("browser title, rules and installed name use the same game label", () => {
     /\p{Script=Greek}|undefined/u,
   );
 });
+
+test("an order without an eligible township can be filed from the planner", () => {
+  const s = initRun();
+  s.phase = "Tiles";
+  s.ready.push("F");
+  s.selected = ["F"];
+  const moves = legalActions(s);
+  assert.deepEqual(moves, [["Spend tile"]]);
+  const plan = view(s, moves, {});
+  assert.deepEqual(plan.action, moves[0]);
+  assert.match(plan.prompt, /No township is within reach/);
+  assert.equal(plan.verb, "File unused order");
+});

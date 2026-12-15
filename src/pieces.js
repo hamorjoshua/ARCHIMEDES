@@ -26,8 +26,8 @@ export const sum = (values) => values.reduce((a, b) => a + b, 0);
 export function status(entries) {
   return entries
     .map(
-      ([label, num, limit, glyph, danger]) =>
-        `<div class="metric ${danger ? "red" : ""}"><small>${icon(glyph)} ${label}</small><b>${num}${limit ? `<em> / ${limit}</em>` : ""}</b></div>`,
+      ([label, num, limit, glyph, danger, note]) =>
+        `<div class="metric ${danger ? "red" : ""}"><small>${icon(glyph)} ${label}</small><b>${num}${limit ? `<em> / ${limit}</em>` : ""}</b>${note ? `<span class="metric-note">${note}</span>` : ""}</div>`,
     )
     .join("");
 }
@@ -39,8 +39,8 @@ export function board(content, cls = "") {
 }
 export const tierGoal = (s) =>
   [
-    "Clear all threats",
-    "Clear tiers 2 and 3",
-    "Clear tier 3",
-    "Victory threshold",
+    "All unrest",
+    "Riots and open revolt",
+    "Open revolt alone",
+    "Harmony declared",
   ][Math.min(3, Math.floor(s.meter / 6))];

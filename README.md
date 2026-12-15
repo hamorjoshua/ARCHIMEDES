@@ -1,5 +1,6 @@
-# 02 · Tile Grid
-Tactile Uncoverer
+# 02 · County Register
+
+You are the magistrate of Sedgewater County. Post officials, collect tax and submit memorials to court over a ten-period term. County Register is the Phase 1 working title.
 
 ## Run
 
