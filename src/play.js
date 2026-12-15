@@ -120,6 +120,13 @@ export const ending = (s) =>
         ? "Your last official is gone. The county can no longer be governed."
         : "Your term has expired. The court has issued no declaration of harmony.";
 
+const incident = (t) =>
+  `<span class="incident t${t}" data-strength="${t}">${icon(["", "petition", "riot", "revolt"][t])}</span>`;
+const figures = (count, style) =>
+  count > 0
+    ? `<span class="figures ${style}">${icon("official").repeat(count)}</span>`
+    : "";
+
 function tile(t, plan, active, index = "") {
   if (t === "+2 currency") return pick("Take 2 strings of cash", plan, active);
   const [cost, name, effect, range] = tiles[t];
@@ -554,26 +561,34 @@ export function view(s, m, d) {
         phase === "Threat" &&
         event === "Collection" &&
         sum(tiers) - protection >= 2;
-    // Unrest as the map shows it: a word for one incident, boxes for several.
+    // Unrest as the map shows it: one token per incident (scroll, torch,
+    // banner), named when it stands alone.
     const levelOf = (list) =>
-      list.length > 1
-        ? [1, 2, 3]
-            .map((t) => {
-              const total = list.filter((value) => value === t).length;
-              return total
-                ? `<span class="incident">${t}${total > 1 ? "×" + total : ""}</span>`
-                : "";
-            })
-            .join("")
-        : ["Quiet", "Petition", "Riot", "Revolt"][list[0] || 0];
+      list.length
+        ? [...list]
+            .sort((a, b) => a - b)
+            .map((t) => incident(t))
+            .join("") +
+          (list.length === 1
+            ? ` ${["", "Petition", "Riot", "Revolt"][list[0]]}`
+            : "")
+        : "Quiet";
     // While an order is aimed, a township it changes shows before → after.
     const level = changed
       ? `<span class="was">${levelOf(tiers)}</span> → <span class="now">${levelOf(next)}</span>`
       : levelOf(tiers);
+    // Officials stand at their post, one figure each; those about to be
+    // appointed are inked in the accent, those about to be lost struck out.
+    const staff =
+      count + adding > 5
+        ? `${icon("official")}×${count}${adding ? ` <span class="adding">+${adding}</span>` : ""}`
+        : figures(count - lost, "") +
+          figures(lost, "lose") +
+          figures(adding, "adding");
     return {
       body: `<span class="station">${icon(glyph)} ${townships[n]}</span>
         <span class="unrest">${level}</span>
-        <span class="post">${icon("official")} ${count}${adding ? ` <span class="adding">+${adding}</span>` : ""}${lost ? ` <span class="adding">−${lost}</span>` : ""}${protection || guard ? ` · ${icon("shield")} ${protection}${guard ? ` <span class="adding">+${guard}</span>` : ""}` : ""}</span>`,
+        <span class="post">${count + adding ? `<span class="staff">${staff}</span>` : `<span class="vacant">No official</span>`}${lost ? ` <span class="adding">−${lost}</span>` : ""}${protection || guard ? ` <span class="guard">${icon("wall")}${protection}${guard ? ` <span class="adding">+${guard}</span>` : ""}</span>` : ""}</span>`,
       label: `${townships[n]}, ${event}, ${unrest(tiers)}${changed ? ` (after ${phase === "Threat" ? "collection" : "this order"}: ${unrest(next)})` : ""}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, protection ${protection}${guard ? `, +${guard} from this order` : ""}${erupts ? `, breaks through at collection: +1 disgrace${lost ? ", one official lost" : ""}` : ""}`,
       active: at.includes(node),
       plan: targets[node],
@@ -590,8 +605,8 @@ export function view(s, m, d) {
       `<div class="map-heading"><div><p class="overline">Township map</p><h2>Sedgewater County</h2></div><span class="north" aria-label="North is up">↑<small>N</small></span></div>` +
       grid +
       `<div class="calendar"><strong>Tax calendar</strong><div>${calendar.map(([name, glyph]) => `<span>${icon(glyph)} ${name}</span>`).join("")}</div></div>
-      <div class="map-key">${icon("official")} Officials &nbsp;·&nbsp; ${icon("shield")} Protection <button class="text" data-cmd="towns">Township register ${icon("chevron-right")}</button></div>
-      <div class="map-key incident-key"><span class="incident">1</span> Petition &nbsp;·&nbsp; <span class="incident">2</span> Riot &nbsp;·&nbsp; <span class="incident">3</span> Revolt &nbsp;·&nbsp; the number is its strength</div>`,
+      <div class="map-key">${icon("official")} Official &nbsp;·&nbsp; ${icon("wall")} Protection <button class="text" data-cmd="towns">Township register ${icon("chevron-right")}</button></div>
+      <div class="map-key incident-key">${incident(1)} Petition <b>1</b> &nbsp;·&nbsp; ${incident(2)} Riot <b>2</b> &nbsp;·&nbsp; ${incident(3)} Revolt <b>3</b> &nbsp;·&nbsp; strength</div>`,
     title,
     prompt,
     action,

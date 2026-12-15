@@ -46,11 +46,19 @@
   width: 100%;
   height: 100%;
 }
-.map line {
-  stroke: #555e49;
-  stroke-width: 1.7;
-  stroke-dasharray: 4 2;
+.map path {
+  fill: none;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+}
+/* Packed-earth roads with a darker verge. */
+.map .verge {
+  stroke: #6b5a3fb0;
+  stroke-width: 7;
+}
+.map .road {
+  stroke: #d9c49a;
+  stroke-width: 4;
 }
 .node {
   position: absolute;
@@ -61,12 +69,31 @@
   width: clamp(86px, 26cqw, 148px);
   max-width: 30%;
   min-height: 55px;
-  padding: 5px 1px;
+  padding: 6px 1px 4px;
+  /* A township hall: whitewashed front between two lacquered pillars. */
   background: #fcf7e8f5;
   border: 1px solid #696d57;
-  border-radius: 2px;
-  box-shadow: 1px 2px 0 #464f3a42;
+  border-inline: clamp(3px, 0.9cqw, 5px) solid #8e3b2c;
+  border-radius: 0 0 2px 2px;
+  box-shadow: 1px 3px 0 #464f3a52;
   line-height: 1.18;
+}
+/* Tiled roof with upturned eaves, laid over the top of each hall. */
+.node::before {
+  content: "";
+  position: absolute;
+  left: -9%;
+  right: -9%;
+  bottom: calc(100% - 3px);
+  height: clamp(9px, 2.6cqw, 15px);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 16' preserveAspectRatio='none'%3E%3Cpath d='M1 5Q12 14 22 13H98Q108 14 119 5Q110 12 100 10L92 3H28L20 10Q10 12 1 5Z' fill='%23384a42'/%3E%3Cpath d='M26 3H94' stroke='%23263b35' stroke-width='2.5'/%3E%3Cpath d='M22 13H98' stroke='%238e3b2c' stroke-width='2'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+/* The County Seat is the magistrate's yamen: a double-eaved hall. */
+.node.seat::before {
+  height: clamp(13px, 3.8cqw, 21px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22' preserveAspectRatio='none'%3E%3Cpath d='M18 7Q26 11 32 10H88Q94 11 102 7Q96 10 90 8L84 2H36L30 8Q24 10 18 7Z' fill='%23384a42'/%3E%3Cpath d='M34 2H86' stroke='%23263b35' stroke-width='2.5'/%3E%3Cpath d='M1 11Q12 20 22 19H98Q108 20 119 11Q110 18 100 16L92 10H28L20 16Q10 18 1 11Z' fill='%23384a42'/%3E%3Cpath d='M22 19H98' stroke='%238e3b2c' stroke-width='2'/%3E%3C/svg%3E");
 }
 .station {
   font: 590 clamp(12px, 3.2cqw, 18px)/1.15 var(--serif);
@@ -91,14 +118,57 @@
   font-weight: 730;
 }
 .post {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 1.5em;
   font-weight: 560;
+}
+.staff,
+.figures,
+.guard {
+  display: inline-flex;
+  align-items: center;
+}
+.figures .icon {
+  width: 1.35em;
+  height: 1.35em;
+  margin: 0 -0.12em;
+  color: #263b35;
+  stroke-width: 1.8;
+}
+.figures.adding .icon {
+  color: var(--accent);
+  stroke-dasharray: 2.5 1.5;
+}
+.figures.lose .icon {
+  color: #9b9585;
+  background: linear-gradient(
+    to top right,
+    transparent 46%,
+    var(--accent) 47% 55%,
+    transparent 56%
+  );
+}
+.vacant {
+  color: #8b8a7c;
+  font-style: italic;
+  font-weight: 450;
+}
+.guard {
+  gap: 1px;
+  color: #5d4a2d;
+}
+.guard .icon {
+  width: 1.2em;
+  height: 1.2em;
 }
 .adding {
   color: var(--accent);
   font-weight: 730;
 }
 .seat {
-  border: 3px double #405247;
+  border-block: 3px double #405247;
 }
 .node[aria-pressed="false"] {
   border-color: var(--ink);
@@ -259,12 +329,42 @@
   color: var(--muted);
   margin-top: 2px;
 }
+/* Unrest tokens: a petition scroll, a riot torch, a revolt banner. */
 .incident {
-  display: inline-block;
-  padding-inline: 3px;
-  border: 1px solid #aa8b70;
+  display: inline-grid;
+  place-items: center;
+  width: 1.55em;
+  height: 1.55em;
   margin-inline: 1px;
+  border-radius: 50%;
+  vertical-align: middle;
   line-height: 1;
+}
+.incident .icon {
+  width: 1.1em;
+  height: 1.1em;
+  margin: 0;
+}
+.incident.t1 {
+  color: #6e5631;
+  background: #efe2c2;
+  box-shadow: inset 0 0 0 1px #b79d6c;
+}
+.incident.t2 {
+  color: #fff4dd;
+  background: #c2602b;
+}
+.incident.t3 {
+  color: #fff4dd;
+  background: #7c1f1a;
+  box-shadow: 0 0 0 1.5px #e7b54a;
+}
+.incident-key b {
+  font-weight: 700;
+  color: var(--ink);
+}
+.incident-key .incident {
+  font-size: 12px;
 }
 .map-jump {
   display: none;

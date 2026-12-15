@@ -1,6 +1,19 @@
 // Lucide icons · see public/NOTICE.txt for the ISC and MIT licenses.
+// official, coins, petition, riot, revolt and wall are drawn for this game.
 export const glyphs = {
-  official: '<circle cx="12" cy="7" r="3"/><path d="M5 20v-3a7 7 0 0 1 14 0v3z"/>',
+  // A magistrate's official in a winged cap and robe.
+  official:
+    '<path d="M4 6.5h16" /> <path d="M9 7V4.5a3 3 0 0 1 6 0V7" /> <circle cx="12" cy="10.5" r="2.5" /> <path d="M5.5 21 7 16.5a5 5 0 0 1 10 0l1.5 4.5z" /> <path d="M12 15.5v5.5" />',
+  // A rolled petition with a hanging tassel.
+  petition:
+    '<path d="M6 4h12" /> <path d="M7 4v13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V4" /> <path d="M10 8h4" /> <path d="M10 11h4" /> <path d="M10 14h2" /> <path d="M12 19v3" />',
+  // A rioter's torch.
+  riot: '<path d="M10 11h4l-1 11h-2z" /> <path d="M12 3c2.5 2 3.5 3.8 3.5 5.5a3.5 3.5 0 0 1-7 0c0-1.2.6-2.2 1.5-3 .1 1.3.8 2 1.6 2 .2-1.6-.3-3 .4-4.5z" />',
+  // The war banner of an open revolt.
+  revolt:
+    '<path d="M6 22V2" /> <path d="M6 3h13l-3 4.5 3 4.5H6" /> <path d="M4 22h4" />',
+  // A crenellated town wall.
+  wall: '<path d="M3 21V9h3v3h3V9h2v3h2V9h2v3h3V9h3v12z" /> <path d="M10 21v-4a2 2 0 0 1 4 0v4" />',
   "book-open":
     '<path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" />',
   menu: '<path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" />',
@@ -27,8 +40,9 @@ export const glyphs = {
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2" /> <path d="M17 3h2a2 2 0 0 1 2 2v2" /> <path d="M21 17v2a2 2 0 0 1-2 2h-2" /> <path d="M7 21H5a2 2 0 0 1-2-2v-2" />',
   hourglass:
     '<path d="M5 22h14" /> <path d="M5 2h14" /> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />',
+  // A string of square-holed cash coins.
   coins:
-    '<path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" />',
+    '<circle cx="12" cy="9" r="6" /> <rect x="10" y="7" width="4" height="4" /> <path d="M12 15v2" /> <path d="M8.5 19.5a3.5 2 0 0 0 7 0 3.5 2 0 0 0-7 0" />',
   gauge: '<path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" />',
   "heart-crack":
     '<path d="M12.409 5.824c-.702.792-1.15 1.496-1.415 2.166l2.153 2.156a.5.5 0 0 1 0 .707l-2.293 2.293a.5.5 0 0 0 0 .707L12 15" /> <path d="M13.508 20.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5a5.5 5.5 0 0 1 9.591-3.677.6.6 0 0 0 .818.001A5.5 5.5 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5z" />',

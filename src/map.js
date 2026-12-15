@@ -15,7 +15,7 @@ export const townships = [
 export const town = (node) => townships[Number(node.slice(1))];
 const coords = edges.map((_, i) => [
   17 + (i % 3) * 33,
-  17 + Math.floor(i / 3) * 33,
+  21 + Math.floor(i / 3) * 31,
 ]);
 
 export function map(render) {
@@ -26,7 +26,8 @@ export function map(render) {
         .map((m) => {
           const [x, y] = coords[n],
             [u, v] = coords[m];
-          return `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}"/>`;
+          const d = `M${x} ${y}L${u} ${v}`;
+          return `<path class="verge" d="${d}"/><path class="road" d="${d}"/>`;
         }),
     )
     .join("");

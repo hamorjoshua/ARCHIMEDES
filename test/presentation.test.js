@@ -85,13 +85,16 @@ test("aiming an order previews its effect on the map", () => {
   const sweep = aim("D", { cell: "N0" });
   assert.match(
     sweep,
-    /class="was"><span class="incident">2<\/span><span class="incident">3<\/span><\/span> → <span class="now">Revolt</,
+    /class="was"><span class="incident t2"[^]*?<span class="incident t3"[^]*?<\/span> → <span class="now"><span class="incident t3"[^]*?<\/span> Revolt</,
   );
   assert.match(sweep, /Reedbank, [^"]*\(after this order: 1 revolt\)/);
   // Disperse bandits moves the riot to North Ford.
   const moved = aim("E", { cell: "N0", dest: "N1" });
-  assert.match(moved, /class="now">Revolt</);
-  assert.match(moved, /class="was">Quiet<\/span> → <span class="now">Riot</);
+  assert.match(moved, /class="now"><span class="incident t3"[^]*?<\/span> Revolt</);
+  assert.match(
+    moved,
+    /class="was">Quiet<\/span> → <span class="now"><span class="incident t2"[^]*?<\/span> Riot</,
+  );
   // Post constables adds protection.
   assert.match(aim("A", { cell: "N4" }), /class="adding">\+2</);
 });
