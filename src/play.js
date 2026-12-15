@@ -120,7 +120,7 @@ function lineup(s, offers, selected) {
     chip = (t, style = "", note = "", place = "") =>
       `<li class="${style}"${place}>${orderName(t)}${note ? `<small>${note}</small>` : ""}</li>`;
   return `<ul class="lineup" aria-label="Orders after this appointment">
-    <li class="lineup-label" aria-hidden="true" style="grid-column:${3 - col}">Orders after adoption</li>
+    <li class="lineup-label" aria-hidden="true" style="grid-column:1 / -1">Orders after adoption</li>
     ${chip(selected, "new", "Adopted", ` style="grid-column:${col}"`)}
     ${s.ready.map((t) => chip(t)).join("")}
     ${s.spent.map((t) => chip(t, "spent", "Spent")).join("")}
