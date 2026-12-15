@@ -113,6 +113,20 @@ function tile(t, plan, active, index = "") {
   );
 }
 
+// The orders the magistrate will hold once the selected measure is adopted,
+// greyed out, with an arrow from the chosen measure down to its place.
+function lineup(s, offers, selected) {
+  const col = offers.indexOf(selected) + 1,
+    chip = (t, style = "", note = "", place = "") =>
+      `<li class="${style}"${place}>${orderName(t)}${note ? `<small>${note}</small>` : ""}</li>`;
+  return `<ul class="lineup" aria-label="Orders after this appointment">
+    <li class="lineup-label" aria-hidden="true" style="grid-column:${3 - col}">Orders after adoption</li>
+    ${chip(selected, "new", "Adopted", ` style="grid-column:${col}"`)}
+    ${s.ready.map((t) => chip(t)).join("")}
+    ${s.spent.map((t) => chip(t, "spent", "Spent")).join("")}
+  </ul>`;
+}
+
 export function actionLabel(s, action) {
   if (s.phase === "Growth") {
     const [mode, ...args] = action;
@@ -250,7 +264,8 @@ export function view(s, m, d) {
             ...offers.map((t) =>
               tile(t, { ...d, mode, tile: t }, t === selected),
             ),
-          );
+          ) +
+          (s.pool.length ? lineup(s, offers, selected) : "");
         action = pool.find((a) => a[1] === first && a[2] === selected);
       } else {
         if (second) controls += pick("Revise first appointment", { mode });
