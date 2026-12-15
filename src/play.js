@@ -265,43 +265,54 @@ export function view(s, m, d) {
           mode,
           first: label,
           second: keep ? second : undefined,
-          posted: twice ? undefined : true,
+          posted2: keep ? d.posted2 : undefined,
+          posted: true,
         };
       };
       const secondPlan = (t) => {
         const label = t + " " + nodeOf(second);
-        return valid([0, first, label]) ? { ...d, mode, second: label } : null;
+        return valid([0, first, label])
+          ? { ...d, mode, second: label, posted2: true }
+          : null;
       };
       prompt = twice
-        ? second
-          ? "Choose a post for each appointment."
-          : first
-            ? "Choose the first post, then a township within one road of an official for the second appointment."
-            : "Choose a township within one road of an official for the first appointment."
+        ? !first
+          ? "Choose a township within one road of an official for the first appointment."
+          : !d.posted
+            ? "Choose the first appointment's post."
+            : !second
+              ? "Choose a township within one road of an official for the second appointment."
+              : "Choose the second appointment's post."
         : `Choose a township within two roads of an official, then its post${s.pool.length ? " and a measure" : ""}.`;
       controls +=
         caption(
           "First appointment",
           first ? town(nodeOf(first)) : "Select a township",
         ) +
-        waiting(
-          first,
-          posts(first, null, firstPlan, twice || d.posted ? first : null),
-        );
+        waiting(first, posts(first, null, firstPlan, d.posted ? first : null));
       if (twice) {
         controls +=
           caption(
             "Second appointment",
             second
               ? town(nodeOf(second))
-              : first
+              : first && d.posted
                 ? "Select a township"
                 : "After the first",
-          ) + waiting(second, posts(second, trackOf(first || "x"), secondPlan));
+          ) +
+          waiting(
+            second,
+            posts(
+              second,
+              trackOf(first || "x"),
+              secondPlan,
+              d.posted2 ? second : null,
+            ),
+          );
         if (first) controls += pick("Revise first appointment", { mode });
-        // Map: the first township until it is chosen, then the second.
-        if (!first) {
-          const t = firstTracks[0];
+        // Map: the first township until its post is chosen, then the second.
+        if (!first || !d.posted) {
+          const t = first ? trackOf(first) : firstTracks[0];
           for (const a of pool.filter((a) => trackOf(a[1]) === t))
             targets[nodeOf(a[1])] = { mode, first: a[1] };
         } else {
@@ -314,8 +325,19 @@ export function view(s, m, d) {
           ))
             targets[nodeOf(a[2])] = { ...d, mode, first, second: a[2] };
         }
-        action = pool.find((a) => a[1] === first && a[2] === second);
-        missing = first ? "Choose the second township" : "Choose a township";
+        action =
+          d.posted && d.posted2
+            ? pool.find((a) => a[1] === first && a[2] === second)
+            : undefined;
+        missing = !first
+          ? "Choose a township"
+          : !d.posted
+            ? "Choose the first post"
+            : !second
+              ? "Choose the second township"
+              : !d.posted2
+                ? "Choose the second post"
+                : "";
       } else {
         const t = first ? trackOf(first) : firstTracks[0];
         for (const a of pool.filter((a) => trackOf(a[1]) === t))
