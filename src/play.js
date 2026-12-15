@@ -157,6 +157,7 @@ export function view(s, m, d) {
     controls = "",
     missing = "",
     at = [],
+    appointed = [],
     targets = {};
   if (phase === "Growth") {
     title = "Appointments";
@@ -201,6 +202,7 @@ export function view(s, m, d) {
       const current = second ? d.second : first;
       const chosen = second ? [first, current] : [current];
       at = chosen.filter(Boolean).map((v) => v.split(" ")[1]);
+      appointed = at;
       prompt = `Choose a post, then a township within ${twice ? "one road" : "two roads"} of an official.`;
       controls +=
         caption(
@@ -367,7 +369,8 @@ export function view(s, m, d) {
   const grid = map((n) => {
     const node = "N" + n,
       count = s.presence[n],
-      protection = s.shield[n];
+      protection = s.shield[n],
+      adding = appointed.filter((v) => v === node).length;
     const [event, glyph] = calendarEvent(n, s.turn);
     const tiers = s.threats[n];
     const level =
@@ -384,8 +387,8 @@ export function view(s, m, d) {
     return {
       body: `<span class="station">${icon(glyph)} ${townships[n]}</span>
         <span class="unrest">${level}</span>
-        <span class="post">${icon("official")} ${count}${protection ? ` · ${icon("shield")} ${protection}` : ""}</span>`,
-      label: `${townships[n]}, ${event}, ${unrest(tiers)}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}, protection ${protection}`,
+        <span class="post">${icon("official")} ${count}${adding ? ` <span class="adding">+${adding}</span>` : ""}${protection ? ` · ${icon("shield")} ${protection}` : ""}</span>`,
+      label: `${townships[n]}, ${event}, ${unrest(tiers)}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, protection ${protection}`,
       active: at.includes(node),
       plan: targets[node],
       style: [

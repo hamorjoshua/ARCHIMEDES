@@ -93,6 +93,10 @@
 .post {
   font-weight: 560;
 }
+.adding {
+  color: var(--accent);
+  font-weight: 730;
+}
 .seat {
   border: 3px double #405247;
 }
