@@ -1,0 +1,59 @@
+[
+  {
+    "name": "Two-period clearance, morning orders",
+    "actions": [
+      ["Grow twice", "Capacity N3", "Output N6"],
+      ["D", "B", "Finish selection"],
+      ["Tile D", "N8", "Here"],
+      ["Tile B", "N2", "Here"],
+      ["Resolve threats"],
+      ["Recover"],
+      ["D", "B", "Finish selection"],
+      ["Tile D", "N0", "Here"],
+      ["Tile B", "N4", "Here"]
+    ]
+  },
+  {
+    "name": "Two-period clearance, evening militia",
+    "actions": [
+      ["Grow twice", "Capacity N3", "Output N6"],
+      ["B", "Hold D", "Finish selection"],
+      ["Tile B", "N2", "Here"],
+      ["Resolve threats"],
+      ["Tile D", "N8", "Here"],
+      ["Recover"],
+      ["D", "B", "Finish selection"],
+      ["Tile D", "N0", "Here"],
+      ["Tile B", "N4", "Here"]
+    ]
+  },
+  {
+    "name": "Five-period paperwork victory",
+    "actions": [
+      ["Grow twice", "Capacity N2", "Capacity N1"],
+      ["C", "B", "Finish selection"],
+      ["Tile C", "N2", "N1"],
+      ["Tile B", "N7", "Here"],
+      ["Resolve threats"],
+      ["Grow & draft", "Capacity N8", "E"],
+      ["E", "Finish selection"],
+      ["Tile E", "N8", "N5"],
+      ["Resolve threats"],
+      ["Recover"],
+      ["B", "C", "E", "Finish selection"],
+      ["Tile B", "N7", "Here"],
+      ["Tile C", "N4", "Here"],
+      ["Tile E", "N5", "N8"],
+      ["Resolve threats"],
+      ["Recover"],
+      ["B", "C", "E", "Finish selection"],
+      ["Tile B", "N5", "Here"],
+      ["Tile C", "N1", "N0"],
+      ["Tile E", "N1", "N4"],
+      ["Resolve threats"],
+      ["Recover"],
+      ["E", "B", "C", "Finish selection"],
+      ["Tile E", "N0", "N1"]
+    ]
+  }
+]
