@@ -484,3 +484,19 @@
   color: var(--accent);
   font-weight: 730;
 }
+
+/* Tax collection preview: a township where unrest will break through. */
+.node.erupts {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  background: #f8e1d8f5;
+}
+.incident-key {
+  padding-top: 0;
+  margin-top: -4px;
+  padding-bottom: 10px;
+}
+.incident-key .incident {
+  font-size: 11px;
+  padding-block: 1px;
+}

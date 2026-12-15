@@ -49,7 +49,7 @@ test("each morning order card carries the reach shown while it is held", () => {
   assert.match(card("Post constables"), /data-reach="0,1,3,4"/);
   assert.match(
     card("Post constables"),
-    /data-reaches="Reaches Reedbank, North Ford, West Weir, County Seat"/,
+    /data-reaches="Adds 2 protection here[^"]*Reaches Reedbank, North Ford, West Weir, County Seat\."/,
   );
   assert.match(card("Escort petitioners"), /data-reach="0"/);
   assert.match(
@@ -94,4 +94,33 @@ test("aiming an order previews its effect on the map", () => {
   assert.match(moved, /class="was">Quiet<\/span> → <span class="now">Riot</);
   // Post constables adds protection.
   assert.match(aim("A", { cell: "N4" }), /class="adding">\+2</);
+});
+
+test("tax collection previews eruptions, escalation and new petitions", () => {
+  const s = initRun();
+  s.phase = "Threat";
+  // Period 1 collects in North Ford, West Weir and East Mill, escalates
+  // Pine Gate, South Fen and Clay Bank, and brings petitions to the third group.
+  s.threats = [[], [2], [1], [], [], [], [], [], []];
+  s.presence = [0, 1, 0, 0, 1, 0, 0, 0, 0];
+  const { board } = view(s, legalActions(s), {});
+  // The riot at North Ford breaks through and its official is lost.
+  assert.match(board, /node [^"]*\berupts\b[^>]*aria-label="North Ford/);
+  assert.match(
+    board,
+    /North Ford[^"]*breaks through at collection: \+1 disgrace, one official lost/,
+  );
+  assert.match(board, /class="adding">−1</);
+  // Pine Gate escalates from a petition to a riot as well.
+  assert.match(
+    board,
+    /Pine Gate, Escalation, 1 petition \(after collection: 1 petition, 1 riot\)/,
+  );
+  // A new petition arrives next to the unrest.
+  assert.match(
+    board,
+    /Reedbank, New petitions, quiet \(after collection: 1 petition\)/,
+  );
+  // The legend explains the incident numbers.
+  assert.match(board, /incident-key/);
 });
