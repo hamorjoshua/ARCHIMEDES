@@ -115,15 +115,21 @@ function tile(t, plan, active, index = "") {
 
 // The orders the magistrate will hold once the selected measure is adopted,
 // greyed out, with an arrow from the chosen measure down to its place.
+// Tapping one of the others shows what it does.
 function lineup(s, offers, selected) {
   const col = offers.indexOf(selected) + 1,
     chip = (t, style = "", note = "", place = "") =>
-      `<li class="${style}"${place}>${orderName(t)}${note ? `<small>${note}</small>` : ""}</li>`;
+      `<li class="${style}"${place}>${orderName(t)}${note ? `<small>${note}</small>` : ""}</li>`,
+    // Every other order opens a small card, anchored to it, saying what it does.
+    peek = (t, style = "", note = "") => {
+      const [cost, name, effect, range] = tiles[t];
+      return `<li class="${style}"><button class="peek" aria-expanded="false" aria-controls="peek-${t}">${name}${note ? `<small>${note}</small>` : ""}</button><span class="peek-pop" id="peek-${t}" role="note" hidden><strong>${name}<span class="price">${icon("coins")} ${cost}</span></strong>${effect}<small>${range}</small></span></li>`;
+    };
   return `<ul class="lineup" aria-label="Orders after this appointment">
     <li class="lineup-label" aria-hidden="true" style="grid-column:1 / -1">Orders after adoption</li>
     ${chip(selected, "new", "Adopted", ` style="grid-column:${col}"`)}
-    ${s.ready.map((t) => chip(t)).join("")}
-    ${s.spent.map((t) => chip(t, "spent", "Spent")).join("")}
+    ${s.ready.map((t) => peek(t)).join("")}
+    ${s.spent.map((t) => peek(t, "spent", "Spent")).join("")}
   </ul>`;
 }
 

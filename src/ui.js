@@ -296,10 +296,38 @@ const commands = {
     modal.close();
   },
 };
+// Order cards under "Adopt a measure": one open at a time, closed by a tap elsewhere or Escape.
+function closePeeks(except) {
+  for (const b of document.querySelectorAll(".peek[aria-expanded=true]"))
+    if (b !== except) {
+      b.setAttribute("aria-expanded", "false");
+      b.nextElementSibling.hidden = true;
+    }
+}
+function togglePeek(b) {
+  const pop = b.nextElementSibling,
+    open = pop.hidden;
+  closePeeks(b);
+  pop.hidden = !open;
+  b.setAttribute("aria-expanded", String(open));
+  if (open) {
+    const list = b.closest(".lineup").getBoundingClientRect(),
+      chip = b.getBoundingClientRect();
+    pop.classList.toggle(
+      "right",
+      chip.left + chip.width / 2 > list.left + list.width / 2,
+    );
+  }
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closePeeks();
+});
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
+  if (!b?.classList.contains("peek")) closePeeks();
   if (!b || b.disabled) return;
-  if (b.dataset.plan) {
+  if (b.classList.contains("peek")) togglePeek(b);
+  else if (b.dataset.plan) {
     draft = JSON.parse(b.dataset.plan);
     render();
   } else if (b.dataset.cmd) commands[b.dataset.cmd]();
