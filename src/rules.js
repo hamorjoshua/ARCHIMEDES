@@ -47,6 +47,13 @@ function reachable(p, r, min = 1) {
     nodes = [...new Set([...nodes, ...nodes.flatMap((n) => edges[n])])];
   return nodes.sort();
 }
+// The townships an order can be aimed at, from officials posted as given.
+export function reach(presence, t) {
+  const radius = { A: 1, B: 1, C: 0, D: 1, E: 1, F: 0, G: 2, H: 1 }[t],
+    targets = reachable(presence, radius, t === "F" ? 2 : 1);
+  if (t === "D") targets.push(...reachable(presence, 2, 2));
+  return [...new Set(targets)].sort();
+}
 const tracks = (s) =>
   ["Output", "Capacity"].filter((k) => s[k] < (k === "Output" ? 5 : 4));
 function place(s, label) {
@@ -78,7 +85,7 @@ export function choices(s) {
     const seen = new Set();
     const add = (a) => {
       const k = a.join();
-      if (!seen.has(k)) seen.add(k), out.push(a);
+      if (!seen.has(k)) (seen.add(k), out.push(a));
     };
     function plans(p, cost) {
       add([...p, "Finish selection"]);
@@ -100,10 +107,8 @@ export function choices(s) {
       held && HELD_RANGE_FROM === "before" && s.heldPresence
         ? s.heldPresence
         : s.presence,
-    radius = { A: 1, B: 1, C: 0, D: 1, E: 1, F: 0, G: 2, H: 1 }[t],
-    targets = reachable(from, radius, t === "F" ? 2 : 1);
-  if (t === "D") targets.push(...reachable(from, 2, 2));
-  for (const n of new Set(targets)) {
+    targets = reach(from, t);
+  for (const n of targets) {
     const dest =
       (t === "C" && s.threats[n].includes(1)) ||
       (t === "E" && s.threats[n].includes(2))
@@ -149,7 +154,9 @@ export function resolve(s, [a, b, c, ...rest]) {
     s.selected = picks.filter((t) => t !== hold);
     s.held = hold ? hold.slice(5) : null;
     s.heldPresence = hold ? [...s.presence] : null;
-    s.currency -= sum([...s.selected, s.held].filter(Boolean).map((t) => costs[t]));
+    s.currency -= sum(
+      [...s.selected, s.held].filter(Boolean).map((t) => costs[t]),
+    );
     s.phase = s.selected.length ? "Tiles" : "Threat";
     return;
   }

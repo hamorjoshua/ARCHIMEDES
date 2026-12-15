@@ -1,6 +1,6 @@
 import { caption, icon, pick, option, row, tierGoal, sum } from "./pieces.js";
 import { map, town, townships, unrest, tierChanges } from "./map.js";
-import { edges, holdable } from "./rules.js";
+import { edges, holdable, reach } from "./rules.js";
 
 export const guide = [
   [
@@ -178,6 +178,8 @@ export function view(s, m, d) {
     missing = "",
     at = [],
     appointed = [],
+    // Morning orders: the townships the order being considered can reach.
+    preview = null,
     targets = {};
   if (phase === "Growth") {
     title = "Appointments";
@@ -410,7 +412,9 @@ export function view(s, m, d) {
           const keep = updated.includes(held) ? held : null;
           return tile(
             t,
-            valid ? { order: updated, held: keep } : null,
+            valid
+              ? { order: updated, held: keep, focus: ix < 0 ? t : undefined }
+              : null,
             ix >= 0,
             ix >= 0 ? ix + 1 + ". " : "",
           );
@@ -437,6 +441,18 @@ export function view(s, m, d) {
         : "") +
       caption("Spent orders", orderList(s.spent) || "None");
     action = m.find((a) => a.join() === chosen(order, held).join());
+    const focus = order.includes(d.focus) ? d.focus : order.at(-1);
+    if (focus) {
+      preview = reach(s.presence, focus);
+      const names = preview.map((n) => townships[n]);
+      controls =
+        caption(
+          "Reach of " + orderName(focus),
+          names.length === 9
+            ? "Every township"
+            : names.join(", ") || "No township",
+        ) + controls;
+    }
 
     verb = order.length ? "Requisition orders" : "Issue no orders";
   } else if (phase === "Tiles" || phase === "Held") {
@@ -514,10 +530,11 @@ export function view(s, m, d) {
       body: `<span class="station">${icon(glyph)} ${townships[n]}</span>
         <span class="unrest">${level}</span>
         <span class="post">${icon("official")} ${count}${adding ? ` <span class="adding">+${adding}</span>` : ""}${protection ? ` · ${icon("shield")} ${protection}` : ""}</span>`,
-      label: `${townships[n]}, ${event}, ${unrest(tiers)}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, protection ${protection}`,
+      label: `${townships[n]}${preview ? (preview.includes(n) ? ", within reach" : ", out of reach") : ""}, ${event}, ${unrest(tiers)}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, protection ${protection}`,
       active: at.includes(node),
       plan: targets[node],
       style: [
+        preview ? (preview.includes(n) ? "reach" : "beyond") : "",
         n === 4 ? "seat" : "",
         tiers.length ? "troubled" : "",
         count ? "staffed" : "",
