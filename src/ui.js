@@ -1,9 +1,19 @@
 import "./style.css";
 import "./game.css";
-import { id, name as title } from "./info.js";
+import { name as title, goal } from "./info.js";
 import { initRun, legalActions, simulateAction } from "./engine.js";
-import { icon, esc, status } from "./pieces.js";
-import { view, guide, objective, describe, stats, ending } from "./play.js";
+import { icon, esc, status, tierGoal } from "./pieces.js";
+import {
+  view,
+  guide,
+  actionLabel,
+  townshipRegister,
+  describe,
+  stats,
+  ending,
+} from "./play.js";
+
+import { HELD_RANGE_FROM } from "./rules.js";
 
 const $ = (selector) => document.querySelector(selector);
 const key = "tactile-uncoverer-save-v1";
@@ -14,6 +24,7 @@ let state,
   plan,
   report,
   records = [],
+  memorials = [],
   saved = true;
 try {
   const cache = localStorage.getItem(key);
@@ -26,7 +37,17 @@ try {
   ) {
     stats(stored);
     if (!stored.result) view(stored, legalActions(stored), {});
-    state = stored;
+    const { memorials: previous, ...position } = stored;
+    state = position;
+    if (Array.isArray(previous))
+      memorials = previous.filter(
+        (entry) =>
+          entry &&
+          typeof entry.subject === "string" &&
+          Number.isInteger(entry.turn) &&
+          Number.isInteger(entry.gain) &&
+          Number.isInteger(entry.assessment),
+      );
   }
 } catch {
   saved = false;
@@ -36,7 +57,7 @@ const modal = $("dialog");
 const nav = (cmd, glyph, label) =>
   `<button data-cmd="${cmd}" aria-label="${label}">${icon(glyph)}<span>${label}</span></button>`;
 $("header").innerHTML =
-  `<div class="brand"><span class="index">${String(id).padStart(2, "0")}</span><h1>${title}</h1></div><nav>${nav("guide", "book-open", "How to play")}${nav("menu", "menu", "Menu")}</nav>`;
+  `<div class="brand"><img src="./icon-192.png" width="46" height="46" alt=""><div><p class="overline">Office of the magistrate</p><h1>${title}</h1></div></div><nav>${nav("guide", "book-open", "How to play")}${nav("menu", "menu", "Menu")}</nav>`;
 $("#close").innerHTML = icon("x");
 function show(label, body) {
   $("#heading").textContent = label;
@@ -47,7 +68,7 @@ function show(label, body) {
 }
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify(state));
+    localStorage.setItem(key, JSON.stringify({ ...state, memorials }));
     saved = true;
   } catch {
     saved = false;
@@ -55,19 +76,22 @@ function save() {
 }
 const details = (r) =>
   `<p class="intro">${esc(r.summary)}</p>${r.details.map((d) => `<p class="event">${esc(d)}</p>`).join("")}`;
-const label = (a) =>
-  a
-    .filter(
-      (x) =>
-        ![
-          "Resolve",
-          "Here",
-          "Finish selection",
-          "Finish",
-          "End cycle",
-        ].includes(x),
-    )
-    .join(" · ") || a.at(-1);
+function memorialEntry(entry) {
+  return `<article class="memorial"><div><p class="overline">Memorial to court · Period ${entry.turn}</p><h3>${esc(entry.subject)}</h3><p>Assessment entered at ${entry.assessment}.</p></div><span class="stamp">+${entry.gain}</span></article>`;
+}
+
+function renderRegistry() {
+  const seals = Array.from(
+    { length: 18 },
+    (_, i) => `<i class="${i < state.meter ? "inked" : ""}"></i>`,
+  ).join("");
+  $("#registry").innerHTML =
+    `<section class="registry" aria-label="Court assessment">
+    <div class="registry-head"><div><p class="overline">Court scrutiny</p><h2>${tierGoal(state)}</h2></div>
+    <div class="seal-track" aria-label="${state.meter} assessment marks">${seals}</div></div>
+    <button class="text" data-cmd="memorials">${icon("scroll-text")} Memorials to court (${memorials.length}) ${icon("chevron-right")}</button>
+    ${memorials.length ? memorialEntry(memorials[0]) : ""}</section>`;
+}
 function render() {
   const focused = document.activeElement;
   const focusIdx = [...document.querySelectorAll("main button")].indexOf(
@@ -75,7 +99,11 @@ function render() {
   );
   const keyboard = focused?.matches(":focus-visible");
   $("#stats").innerHTML = status(stats(state));
-  $("#goal").innerHTML = icon("target") + esc(objective);
+  $("#goal").textContent =
+    state.turn === 1 && state.phase === "Growth" && !state.result
+      ? guide[0][1]
+      : goal;
+  renderRegistry();
   $("#storage").textContent = saved
     ? ""
     : "Device storage unavailable. Keep this page open to continue.";
@@ -84,9 +112,9 @@ function render() {
   if (done) {
     plan = next = report = null;
     game.className = "complete";
-    game.innerHTML = `<section class="final"><div class="scene"><span class="result-mark">${icon(done === "Victory" ? "check" : "x")}</span></div><h2 tabindex="-1">${done}</h2><p>${ending(state)}</p>
-     <button class="primary" data-cmd="new">Play again ${icon("rotate-ccw")}</button>
-     <button class="text" data-cmd="review">Review run</button></section>`;
+    game.innerHTML = `<section class="final"><div class="scene"><span class="result-mark">${icon(done === "Victory" ? "check" : "x")}</span></div><h2 tabindex="-1">${done === "Victory" ? "Declaration of harmony" : "End of commission"}</h2><p>${ending(state)}</p>
+     <button class="primary" data-cmd="new">Take office again ${icon("rotate-ccw")}</button>
+     <button class="text" data-cmd="review">Office journal</button></section>`;
     $("#spoken").textContent = done + " " + ending(state);
     return;
   }
@@ -99,20 +127,21 @@ function render() {
   const caution =
     result === "Defeat" || (result !== "Victory" && report?.danger);
   game.className = "";
-  game.innerHTML = `<section class="table" aria-label="Game board">${p.board}</section>
- <section class="planner" aria-label="Plan a move">
+  game.innerHTML = `<section class="table" aria-label="County map and tax calendar">${p.board}</section>
+ <section class="planner" aria-label="Plan an instruction">
  <div class="planTop"><div class="headline"><h2>${p.title}</h2>${Object.keys(draft).length ? `<button class="text" data-cmd="clear">${icon("undo-2")} Reset plan</button>` : ""}</div>
  <p class="prompt">${p.prompt}</p></div>
  <div class="controls">${p.controls || ""}</div>
  <div class="dock ${caution ? "caution" : ""}">
- ${report ? `<button class="outlook" data-cmd="preview" aria-label="Preview move. ${esc(report.summary)}">${icon(caution ? "triangle-alert" : "eye")}<span>${result ? `<b>${result} · </b>` : ""}${esc(report.summary)}</span>${icon("chevron-right")}</button>` : ""}
- <button class="primary" id="commit" data-cmd="commit" ${ready ? "" : "disabled"}>${ready ? p.verb : p.missing || "Choose a move"} ${icon(ready ? "arrow-right" : "lock-keyhole")}</button></div></section>`;
+ ${report ? `<button class="outlook" data-cmd="preview" aria-label="Forecast. ${esc(report.summary)}">${icon(caution ? "triangle-alert" : "eye")}<span>${result ? `<b>${result} · </b>` : ""}${esc(report.summary)}</span>${icon("chevron-right")}</button>` : ""}
+ <button class="primary" id="commit" data-cmd="commit" ${ready ? "" : "disabled"}>${ready ? p.verb : p.missing || "Choose an instruction"} ${icon(ready ? "arrow-right" : "lock-keyhole")}</button>
+ ${!ready && p.board.includes("data-plan=") ? '<button class="map-jump text" data-cmd="map">Find a township on the map ↑</button>' : ""}</div></section>`;
   if (records.length) {
     const last = document.createElement("button");
     last.className = "recap";
     last.dataset.cmd = "review";
     last.innerHTML =
-      icon("history") + " Last move · " + esc(records[0].summary);
+      icon("history") + " Last entry · " + esc(records[0].summary);
     game.append(last);
   }
   $("#spoken").textContent = [
@@ -145,7 +174,16 @@ function commit() {
   const changes = [...document.querySelectorAll(".metric b")].map(
     (b) => b.textContent,
   );
-  records.unshift({ label: label(plan), ...report });
+  const subject = actionLabel(state, plan);
+  const gain = next.meter - state.meter;
+  if (gain > 0)
+    memorials.unshift({
+      turn: state.turn,
+      subject,
+      gain,
+      assessment: next.meter,
+    });
+  records.unshift({ label: subject, ...report });
   records.length = Math.min(records.length, 50);
   state = next;
   save();
@@ -161,6 +199,7 @@ function restart() {
   modal.close();
   state = initRun(1);
   records = [];
+  memorials = [];
   save();
   refresh();
   window.scrollTo(0, 0);
@@ -169,33 +208,54 @@ const commands = {
   guide() {
     show(
       "How to play",
-      `<p class="intro">${esc(objective)}</p>${guide.map(([name, text], i) => `<div class="step"><span>${i + 1}</span><div><h3>${esc(name)}</h3><p>${esc(text)}</p></div></div>`).join("")}
- <p class="event">Try a plan freely. Tap the forecast above the arrow to inspect the outcome. Only the large arrow button makes your move.</p>
+      `<p class="intro">${esc(goal)}</p>${guide.map(([name, text], i) => `<div class="step"><span>${i + 1}</span><div><h3>${esc(name)}</h3><p>${esc(text)}</p></div></div>`).join("")}
+ <p class="event">Select an instruction to see its forecast. Open the forecast for township details. Use the arrow to enter the instruction in the register.</p>
  <button class="wide" data-cmd="rules">Full rules ${icon("chevron-right")}</button>`,
     );
   },
   rules() {
-    show("Full rules", "<pre></pre>");
-    $("#body pre").textContent = $("#rule-text").textContent.trim();
+    show(
+      "Full rules",
+      `<div class="handbook">${$("#rule-text").innerHTML}</div>`,
+    );
+    if (HELD_RANGE_FROM === "before")
+      $("#body [data-held-range]").textContent =
+        "Count roads from the officials posted when the morning orders were selected.";
+  },
+  map() {
+    const target = document.querySelector(".node[data-plan]");
+    target?.focus({ preventScroll: true });
+    document.querySelector(".map").scrollIntoView({ block: "center" });
+  },
+  towns() {
+    show("Township register", townshipRegister(state));
+  },
+  memorials() {
+    show(
+      "Memorials to court",
+      memorials.length
+        ? memorials.map(memorialEntry).join("")
+        : "<p>No memorials are on file for this term.</p>",
+    );
   },
   menu() {
     show(
       title,
-      `<div class="menu">${nav("guide", "book-open", "How to play") + nav("rules", "scroll-text", "Full rules") + nav("review", "history", "Review run") + nav("inspect", "scan", "Inspect saved position") + nav("restart", "rotate-ccw", "Restart run")}</div><p class="foot">${saved ? "Moves save automatically on this device." : "Storage unavailable."}</p>`,
+      `<div class="menu">${nav("guide", "book-open", "How to play") + nav("rules", "scroll-text", "Full rules") + nav("review", "history", "Office journal") + nav("memorials", "scroll-text", "Memorials to court") + nav("inspect", "scan", "Inspect saved position") + nav("restart", "rotate-ccw", "Begin a new term")}</div><p class="foot">${saved ? "Moves save automatically on this device." : "Storage unavailable."}</p>`,
     );
   },
   review() {
     show(
-      "Review run",
+      "Office journal",
       records.length
-        ? `<p class="foot">Latest moves in this session, newest first</p>` +
+        ? `<p class="foot">Entries from this session, newest first</p>` +
             records
               .map(
                 (r) =>
                   `<details><summary>${esc(r.label)}</summary>${details(r)}</details>`,
               )
               .join("")
-        : "<p>No moves yet in this session.</p>",
+        : "<p>No instructions entered this session.</p>",
     );
   },
   inspect() {
@@ -205,8 +265,8 @@ const commands = {
   preview() {
     if (next)
       show(
-        "Move preview",
-        `<h3>${esc(label(plan))}</h3>${details(report)}${next.result ? `<strong>${next.result} · ${ending(next)}</strong>` : ""}<details><summary>Projected position</summary><pre>${esc(JSON.stringify(next, null, 2))}</pre></details>`,
+        "Instruction forecast",
+        `<h3>${esc(actionLabel(state, plan))}</h3>${details(report)}${next.result ? `<strong>${next.result} · ${ending(next)}</strong>` : ""}<details><summary>Projected position</summary><pre>${esc(JSON.stringify(next, null, 2))}</pre></details>`,
       );
   },
   clear() {
@@ -216,7 +276,7 @@ const commands = {
   commit() {
     if (next?.result === "Defeat")
       show(
-        "This ends the run",
+        "This closes your term",
         `<p>${ending(next)}</p><button class="wide" data-cmd="close">Revise plan</button><button class="primary" data-cmd="accept">Accept defeat</button>`,
       );
     else commit();
@@ -227,8 +287,8 @@ const commands = {
   },
   restart() {
     show(
-      "Restart this run?",
-      `<p>Your saved position will be replaced.</p><button class="wide" data-cmd="close">Keep playing</button><button class="primary" data-cmd="new">Restart run</button>`,
+      "Begin a new term?",
+      `<p>Your current appointment and its memorials will be replaced.</p><button class="wide" data-cmd="close">Keep playing</button><button class="primary" data-cmd="new">Begin a new term</button>`,
     );
   },
   new: restart,

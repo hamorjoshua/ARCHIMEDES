@@ -234,3 +234,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Sedgewater County
+The original county-map illustration was generated for this game. Its visual references are the landscape plates of local Chinese gazetteers (fangzhi), their engraved relief, waterways and administrative routes. The township seal and official marker were drawn for this project. No third-party map or seal artwork is reproduced.
