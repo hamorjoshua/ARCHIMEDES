@@ -325,6 +325,17 @@ export function view(s, m, d) {
           ))
             targets[nodeOf(a[2])] = { ...d, mode, first, second: a[2] };
         }
+        // Tapping the township chosen at the current step unselects it. Once the
+        // first post is chosen, its township stays open for a second official;
+        // "Revise first appointment" undoes the first.
+        if (first && !d.posted) targets[nodeOf(first)] = { mode };
+        if (second)
+          targets[nodeOf(second)] = {
+            ...d,
+            mode,
+            second: undefined,
+            posted2: undefined,
+          };
         action =
           d.posted && d.posted2
             ? pool.find((a) => a[1] === first && a[2] === second)
@@ -342,6 +353,9 @@ export function view(s, m, d) {
         const t = first ? trackOf(first) : firstTracks[0];
         for (const a of pool.filter((a) => trackOf(a[1]) === t))
           targets[nodeOf(a[1])] = { ...d, mode, first: a[1] };
+        // Tapping the chosen township again unselects it, and with it the post
+        // and measure that depend on it.
+        if (first) targets[nodeOf(first)] = { mode };
         const offers = s.pool.length ? s.pool.slice(0, 2) : ["+2 currency"];
         const posted = first && d.posted;
         const selected =
