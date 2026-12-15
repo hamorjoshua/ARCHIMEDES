@@ -9,7 +9,7 @@ export const guide = [
   ],
   [
     "Appoint officials",
-    "Choose a revenue or orders appointment, then touch a township on the map. Two officials in one township make it well staffed. Settle the accounts to recover all spent orders.",
+    "Touch a township on the map, then choose a revenue or orders post for it. Two officials in one township make it well staffed. Settle the accounts to recover all spent orders.",
   ],
   [
     "Issue morning orders",
@@ -182,12 +182,9 @@ export function view(s, m, d) {
   if (phase === "Growth") {
     title = "Appointments";
     verb = "Enter appointments & collect tax";
-    const mode = d.mode || modes.find((k) => m.some((a) => a[0] === k)),
-      first = d.first;
-    const twice = mode === modes[1],
-      second = twice && first;
-    const pool = m.filter((a) => a[0] === mode && (!second || a[1] === first));
-    const k = second ? 2 : 1;
+    const mode = d.mode || modes.find((k) => m.some((a) => a[0] === k));
+    const twice = mode === modes[1];
+    const pool = m.filter((a) => a[0] === mode);
     controls = row(
       ...modes.map((name, j) =>
         pick(
@@ -215,27 +212,31 @@ export function view(s, m, d) {
         orderList(s.spent) || "None spent",
       );
     } else {
-      const availableTracks = ["Output", "Capacity"].filter((t) =>
-        pool.some((a) => a[k].startsWith(t)),
+      // Townships are chosen first. Each appointment's post, and the measure,
+      // stay greyed out until its township has been chosen.
+      const valid = (a) =>
+        pool.some((x) => x[1] === a[1] && (!a[2] || x[2] === a[2]));
+      const first = valid([0, d.first]) ? d.first : null;
+      const second =
+        twice && first && valid([0, first, d.second]) ? d.second : null;
+      const nodeOf = (label) => label.split(" ")[1];
+      const trackOf = (label) => label.split(" ")[0];
+      const firstTracks = ["Output", "Capacity"].filter((t) =>
+        pool.some((a) => trackOf(a[1]) === t),
       );
-      const track = d.track || availableTracks[0];
-      const current = second ? d.second : first;
-      const chosen = second ? [first, current] : [current];
-      at = chosen.filter(Boolean).map((v) => v.split(" ")[1]);
+      const secondTracks = first
+        ? ["Output", "Capacity"].filter((t) =>
+            pool.some((a) => a[1] === first && trackOf(a[2]) === t),
+          )
+        : [];
+      at = [first, second].filter(Boolean).map(nodeOf);
       appointed = at;
-      prompt = `Choose a post, then a township within ${twice ? "one road" : "two roads"} of an official.`;
-      controls +=
-        caption(
-          second
-            ? "Second appointment · first at " + town(at[0])
-            : "First appointment",
-          current ? town(current.split(" ")[1]) : "Select a township",
-        ) +
+      const posts = (label, bump, plan) =>
         row(
           ...["Output", "Capacity"].map((t) => {
             const values =
               t === "Output" ? [1, 2, 3, 4, 5, 6] : [1, 2, 2, 3, 4];
-            const ix = s[t] + Number(!!second && first.startsWith(t));
+            const ix = s[t] + Number(bump === t);
             const result = values[ix + 1];
             return pick(
               option(
@@ -248,36 +249,86 @@ export function view(s, m, d) {
                   : "Orders per period",
                 t === "Output" ? "coins" : "layers",
               ),
-              availableTracks.includes(t)
-                ? { mode, track: t, first: second ? first : null, tile: d.tile }
-                : null,
-              t === track,
+              label ? plan(t) : null,
+              label && trackOf(label) === t,
             );
           }),
         );
-      for (const a of pool.filter((a) => a[k].startsWith(track))) {
-        const label = a[k].split(" ")[1];
-        targets[label] = second
-          ? { ...d, second: a[k] }
-          : { mode, first: a[k], tile: d.tile, track: twice ? null : track };
-      }
-      if (!twice) {
+      const waiting = (ready, html) =>
+        ready ? html : `<div class="waiting" inert>${html}</div>`;
+      const firstPlan = (t) => {
+        const label = t + " " + nodeOf(first);
+        if (!pool.some((a) => a[1] === label)) return null;
+        const keep = twice && second && valid([0, label, second]);
+        return { ...d, mode, first: label, second: keep ? second : undefined };
+      };
+      const secondPlan = (t) => {
+        const label = t + " " + nodeOf(second);
+        return valid([0, first, label]) ? { ...d, mode, second: label } : null;
+      };
+      prompt = twice
+        ? second
+          ? "Choose a post for each appointment."
+          : first
+            ? "Choose the first post, then a township within one road of an official for the second appointment."
+            : "Choose a township within one road of an official for the first appointment."
+        : `Choose a township within two roads of an official, then its post${s.pool.length ? " and a measure" : ""}.`;
+      controls +=
+        caption(
+          "First appointment",
+          first ? town(nodeOf(first)) : "Select a township",
+        ) + waiting(first, posts(first, null, firstPlan));
+      if (twice) {
+        controls +=
+          caption(
+            "Second appointment",
+            second
+              ? town(nodeOf(second))
+              : first
+                ? "Select a township"
+                : "After the first",
+          ) + waiting(second, posts(second, trackOf(first || "x"), secondPlan));
+        if (first) controls += pick("Revise first appointment", { mode });
+        // Map: the first township until it is chosen, then the second.
+        if (!first) {
+          const t = firstTracks[0];
+          for (const a of pool.filter((a) => trackOf(a[1]) === t))
+            targets[nodeOf(a[1])] = { mode, first: a[1] };
+        } else {
+          const t =
+            second && secondTracks.includes(trackOf(second))
+              ? trackOf(second)
+              : secondTracks[0];
+          for (const a of pool.filter(
+            (a) => a[1] === first && trackOf(a[2]) === t,
+          ))
+            targets[nodeOf(a[2])] = { ...d, mode, first, second: a[2] };
+        }
+        action = pool.find((a) => a[1] === first && a[2] === second);
+        missing = first ? "Choose the second township" : "Choose a township";
+      } else {
+        const t = first ? trackOf(first) : firstTracks[0];
+        for (const a of pool.filter((a) => trackOf(a[1]) === t))
+          targets[nodeOf(a[1])] = { ...d, mode, first: a[1] };
         const offers = s.pool.length ? s.pool.slice(0, 2) : ["+2 currency"];
         const selected = d.tile || offers[0];
         controls +=
           caption("Adopt a measure") +
-          row(
-            ...offers.map((t) =>
-              tile(t, { ...d, mode, tile: t }, t === selected),
-            ),
-          ) +
-          (s.pool.length ? lineup(s, offers, selected) : "");
+          waiting(
+            first,
+            row(
+              ...offers.map((o) =>
+                tile(
+                  o,
+                  first ? { ...d, mode, first, tile: o } : null,
+                  o === selected,
+                ),
+              ),
+            ) + (s.pool.length ? lineup(s, offers, selected) : ""),
+          );
         action = pool.find((a) => a[1] === first && a[2] === selected);
-      } else {
-        if (second) controls += pick("Revise first appointment", { mode });
-        action = pool.find((a) => a[1] === first && a[2] === d.second);
+        missing = "Choose a township";
       }
-      missing = second ? "Choose the second township" : "Choose a township";
     }
   } else if (phase === "Select") {
     title = "Morning orders";
