@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f6f3e9">
+<meta name="theme-color" content="#f6f2e8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>02 · Tile Grid</title>
+<title>02 · County Register</title>
+<link rel="icon" href="./icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 </head>
@@ -16,9 +17,10 @@
       <header></header>
       <main>
         <p id="goal"></p>
-        <section id="stats" aria-label="Run counters"></section>
+        <section id="stats" aria-label="Term of office"></section>
         <p id="storage" role="status"></p>
         <div id="game"></div>
+        <div id="registry"></div>
         <div id="spoken" role="status" aria-live="polite"></div>
       </main>
     </div>
@@ -28,56 +30,45 @@
       <button id="close" data-cmd="close" aria-label="Close"></button></div>
         <div id="body"></div>
     </dialog>
-    <script type="text/plain" id="rule-text">Choose a growth mode and tracks to uncover. Select tiles in the order you want to spend them, then choose their targets. The small number after each node ID counts presence. The large numbers show threat tiers. Tile costs A–H are 1, 1, 0, 2, 2, 3, 1, 2.
-
-02 · Tile Grid
-Exact Topology & Initial State
-Graph: 9-Node Connected Graph ( N0–N8 in 3×3 layout with orthogonal edges + 4 diagonals to center
-N4   ).
-Adjacency Map: N0:[N1,N3,N4] ; N1:[N0,N2,N4] ; N2:[N1,N5,N4] ; N3:[N0,N4,N6] ; N4:[N0–N8
-except N4]    ; N5:[N2,N4,N8] ; N6:[N3,N4,N7] ; N7:[N4,N6,N8] ; N8:[N4,N5,N7] .
-Starting Presence: 1 Presence Token on N4 . Remaining 9 Tokens cover Tracks left-to-right: Output
-Track (base 1; covered [2,3,4,5,6] ); Capacity Track (base 1; covered [2,2,3,4] ).
-Starting Threats: N0=[1x T2] ; N2=[1x T1] ; N8=[1x T2] .
-Global Counters: turn = 1 (max 10); currency = 0 (carries over); meterP = 0 ; globalScars =
-0 (Defeat at 5).
-Victory Tiers (checked after every Tile): Tier I (0–5): 0 Threats total; Tier II (6–11): 0 T2/T3; Tier III (12–
-17): 0 T3; Tier IV (≥ 18): Immediate Victory. Crossing Tier II or III grants +1 Currency once.
-Complete Enumerated Ability Tile Table (4 Starter, 4 Draft Pool)
-Tile ID       Cost Range                          Effect                                           Pool
-TILE-A        1        Range 1                    Apply Shield 2 to target Node                    Starter
-TILE-B        1        Range 1                    Deal 1 Damage to Threats in target Node;         Starter
-+1 Meter-P
-TILE-C        0        Range 0                    Push 1 Tier-1 to 1 adjacent Node; +1             Starter
-Meter-P
-TILE-D        2        Range 1 (Reinforced:       Deal 2 Damage to Threats in target Node          Starter
-2)
-TILE-E        2        Range 1              +3 Meter-P; Push 1 Tier-2 to 1 adjacent                Draft Pool
-Node
-TILE-F        3        Range 0 (Reinforced) Destroy 1 Tier-3 (or 2 Tier-2s); +1 Meter-P            Draft Pool
-TILE-G        1        Range 2              Apply Shield 3; if Attack blocked, +2                  Draft Pool
-Meter-P
-TILE-H        2        Range 1              Deal 1 Damage to target Node & all                     Draft Pool
-adjacent Nodes; +1 Meter-P
-
-Deterministic Resolution Algorithm (Per Turn)
-1. Growth Phase (choose 1): Mode A: Drag 1 leftmost covered Token from either Track onto a Node within
-Range 2 of existing Presence + draft 1 of 2 offered Draft Tiles (or +2 Currency if pool empty). Mode B:
-Drag 2 leftmost covered Tokens onto Node(s) within Range 1 + gain +1 Currency. Mode C: Return all
-SPENT Tiles to READY + gain +2 Currency.
-2. Income & Selection: Add highest uncovered Output value to currency . Select up to highest uncovered
-Capacity READY Tiles with summed Cost ≤ currency ; deduct Cost. One selected Tile other than A or G may be
-marked HELD (it still counts toward Capacity and is paid now).
-3. Player Resolution: Resolve selected Tiles in chosen order ( Reinforced = Node with ≥ 2 Presence).
-Destroying T2 grants +1 Meter-P; T3 grants +2 Meter-P. Mark Tiles SPENT. Check Victory after every Tile.
-4. Automated Threat Phase (rotation by turn % 3 : Set 0= [N0,N4,N8] , Set 1= [N1,N3,N5] , Set 2=
-[N2,N6,N7] ): Active Set Attacks ( Power - Shield ≥ 2 → +1 Scar and permanently remove 1
-Presence from that Node without re-covering Tracks; check Defeat: presence == 0 or globalScars
-≥ 5 ). Next Set Escalates occupied Nodes. Following Set Spawns 1 T1 on lowest-ID Node adjacent to any
-Threat.
-4b. Held Tile: If a Tile is HELD, resolve it now against the post-threat board (range from presence after the
-attack). Check Victory.
-5. Cleanup: Reset Shields to 0. If turn == 10 and Victory not met → DEFEAT. Else turn += 1 .</script>
+    <template id="rule-text">
+      <p class="overline">Office handbook</p><h3>02 · County Register</h3>
+      <section><h3>The commission</h3>
+        <p>You serve Sedgewater County for ten periods. At each review the imperial court may declare harmony according to its current standard. Your officials collect tax and carry out orders. When a township erupts, those officials are the first to leave.</p></section>
+      <section><h3>The county at appointment</h3>
+        <p>Read the nine townships across the map, north to south, in register order. Roads connect immediate horizontal and vertical neighbours. The County Seat also has a direct road to every township, including the four corners. Range includes the starting township.</p>
+        <p>One official begins at the County Seat. Reedbank and Elm Ferry each have a riot, and Pine Gate has a petition. All other townships are quiet. The treasury, assessment, disgrace and protection start at zero in period one. Every term opens with this same register and order roster.</p></section>
+      <section><h3>1. Appointments and tax</h3>
+        <p>Choose one instruction each period. Each appointment moves one of the nine available officials off a track and into a township. A revenue appointment raises tax income through 1, 2, 3, 4, 5 and 6 cash strings. An orders appointment changes the daily allowance through 1, 2, 2, 3 and 4 orders. Each track begins at its first value. A full track permits no further appointments.</p>
+        <ul><li><b>Appoint &amp; adopt.</b> Post one official within two roads of any official. Adopt one of the first two measures still in the roster, or receive two strings of cash if the roster is empty.</li>
+        <li><b>Appoint twice.</b> Post two officials, each within one road of an official. The second may use the first as its starting post. Receive one extra string of cash.</li>
+        <li><b>Settle accounts.</b> Recall every spent order and receive two strings of cash.</li></ul>
+        <p>After any of these instructions, collect the current tax revenue. Unspent cash carries over. Two or more officials in a township make it well staffed.</p></section>
+      <section><h3>2. Morning requisitions</h3>
+        <p>Select any number of ready orders within the daily allowance and the treasury balance, including none. Select them in dispatch order. Pay their total cost now. You may reserve one selected order for evening dispatch. It still costs cash and counts toward the daily allowance. Constables and fortifications must be posted before collection.</p></section>
+      <section><h3>3. Dispatch orders</h3>
+        <p>Aim each morning order in sequence, counting roads from an official. After use it is spent until the accounts are settled. If an order has no township in range, file it unused and spend it. Check for harmony after each order, including an evening dispatch.</p>
+        <p>On the map, a township with several incidents shows their levels. For example, 2×3 records three riots. A petition (1), a riot (2) and an open revolt (3) require that much suppression to remove. Apply suppression to the strongest incident the order can put down, then use any points left. Partial suppression does not carry over. Putting down a riot earns +1 assessment, a revolt +2. Moving unrest earns only the order’s stated report credit.</p>
+        <h4>Orders on hand at appointment</h4><dl>
+        <dt>A · Post constables · 1 cash</dt><dd>Add 2 protection within one road.</dd>
+        <dt>B · Arrest ringleaders · 1 cash</dt><dd>Suppress 1 within one road. Report +1 assessment.</dd>
+        <dt>C · Escort petitioners · Free</dt><dd>At an official’s post, move one petition into any adjoining township if present. Report +1 assessment.</dd>
+        <dt>D · Militia sweep · 2 cash</dt><dd>Suppress 2 within one road of an official, or within two roads of a well-staffed post.</dd></dl>
+        <h4>Measures offered in this order</h4><dl>
+        <dt>E · Disperse bandits · 2 cash</dt><dd>Within one road, move one riot into any adjoining township if present. Report the gang dispersed for +3 assessment.</dd>
+        <dt>F · Call in the garrison · 3 cash</dt><dd>At a well-staffed post, remove one revolt, or up to two riots if no revolt is present. Report +1 assessment in addition to credit for the incidents removed.</dd>
+        <dt>G · Fortify the town · 1 cash</dt><dd>Add 3 protection within two roads. Earn +2 assessment if the township blocks an eruption of strength 2 or more during collection.</dd>
+        <dt>H · Issue a proclamation · 2 cash</dt><dd>Within one road, offer rewards for informants. Suppress 1 in that township and separately in each neighbour. Report +1 assessment.</dd></dl>
+        <p>Orders B, C, E, F and H receive their stated report credit when dispatched to a township in range, even if no incident is removed or transferred.</p></section>
+      <section><h3>4. The collection calendar</h3>
+        <p>Three groups take turns in register order. In period one, North Ford, West Weir and East Mill collect. Pine Gate, South Fen and Clay Bank escalate. Reedbank, the County Seat and Elm Ferry receive new petitions. Next period the escalation group collects, the petition group escalates and the former collection group receives petitions. Repeat this rotation.</p>
+        <ol><li><b>Collection.</b> Add the strength of all unrest in each collecting township, then subtract its protection. A remainder of 2 or more is an eruption. Add one mark of disgrace, even if the township is unstaffed. Remove one official there if present. Lost officials never return to the tracks. Five disgrace marks or no officials left ends your term immediately. If a fortification blocks strength 2 or more, record +2 assessment and check for harmony at once.</li>
+        <li><b>Escalation.</b> Each township in the escalation group that already has unrest gains a riot. If it already has a riot, it gains a revolt instead. All previous incidents remain.</li>
+        <li><b>New petitions.</b> The first township in the petition group, in register order, bordering any unrest gains one petition. If none qualifies, none is entered.</li></ol></section>
+      <section><h3>5. Evening dispatch and close</h3>
+        <p>If an order was reserved, choose its target now from the county as it stands after collection. <span data-held-range>Count roads from officials still posted after collection.</span> Dispatch it, spend it and check for harmony. All protection and fortification credits then expire. Advance one period. If period ten closes without a declaration of harmony, your term expires.</p></section>
+      <section><h3>The court’s standard</h3>
+        <p>At assessment 0–5, every township must be quiet. At 6–11 petitions may remain. At 12–17 only open revolt concerns the court. At 18 the court declares harmony regardless of the county’s condition. Crossing 6 and 12 earns a commendation of one string of cash each, once per threshold.</p></section>
+    </template>
     <script type="module" src="./src/ui.js"></script>
     <script type="module" src="./src/pwa.js"></script>
   </body>

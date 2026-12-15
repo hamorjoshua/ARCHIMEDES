@@ -1,88 +1,155 @@
-import {
-  caption,
-  icon,
-  pick,
-  option,
-  ribbon,
-  row,
-  tierGoal,
-  sum,
-} from "./pieces.js";
-import { map, threats, tierChanges } from "./map.js";
-import { holdable } from "./rules.js";
-export const objective = "Clear threats or reach 18 meter by turn 10.";
+import { caption, icon, pick, option, row, tierGoal, sum } from "./pieces.js";
+import { map, town, townships, unrest, tierChanges } from "./map.js";
+import { edges, holdable } from "./rules.js";
+
 export const guide = [
   [
-    "Grow your reach",
-    "Select Output for more coins per turn or Capacity for more tile plays. Tap the map to place the uncovered token. Two on one node reinforce it. Recover brings spent tiles back.",
+    "Take office",
+    "You are appointed magistrate of Sedgewater County for ten periods. Your officials collect the tax. The court judges your conduct by the memorials you send.",
   ],
   [
-    "Choose tiles in order",
-    "Collect income after growth. Pick tiles within budget, then target them one by one. Start with a 2-damage tile on a tier 2. A tile with no legal target is spent.",
+    "Appoint officials",
+    "Choose a revenue or orders appointment, then touch a township on the map. Two officials in one township make it well staffed. Settle the accounts to recover all spent orders.",
   ],
   [
-    "Hold a tile",
-    "Mark one chosen tile as held. You pay now, but it resolves after the threats, so you can aim it at what actually rose or spawned. Shields can't be held: they would expire unused.",
+    "Issue morning orders",
+    "Tax arrives after appointments. Select orders in the sequence you intend to issue them, within your cash and daily allowance. Each order is aimed separately. A militia sweep can put down a riot.",
   ],
   [
-    "Read the board",
-    "The number after ● counts presence. Other numbers show threat tiers, or P for total power. The three groups attack, escalate and spawn in rotation. Power minus shield of 2 or more adds a scar and removes one presence. Lose at five scars or no presence.",
+    "Reserve an evening dispatch",
+    "Pay for one order in the morning and choose its township after collection. Constables and fortifications must be posted before collection.",
   ],
   [
-    "Raise the meter",
-    "Removing tier 2 or 3 earns 1 or 2 meter. At 6 ignore tier 1, at 12 ignore tier 2 too. Each threshold gives one coin. Win at 18 or by clearing the required tiers.",
+    "Read the tax calendar",
+    "The three calendar symbols mark collection, escalation and new petitions on the map. Petitions have strength 1, riots 2 and revolts 3. An unprotected strength of 2 or more earns a mark against you and costs one local official, if present.",
+  ],
+  [
+    "Report to court",
+    "Putting down a riot earns one assessment mark, a revolt two. Some orders earn marks merely by being issued. At 6 the court overlooks petitions, at 12 it overlooks riots as well, and at 18 it declares harmony. Five marks against you or the loss of your last official ends your appointment.",
   ],
 ];
 const tiles = {
-  A: [1, "Shield 2", "Range 1"],
-  B: [1, "Hit 1 · +1 meter", "Range 1"],
-  C: [0, "Push tier 1 · +1 meter", "On presence"],
-  D: [2, "Hit 2", "Range 1, or 2 if reinforced"],
-  E: [2, "Push tier 2 · +3 meter", "Range 1"],
-  F: [3, "Clear a tier 3 or two tier 2s · +1 meter", "On reinforced presence"],
-  G: [1, "Shield 3 · +2 if it blocks", "Range 2"],
-  H: [2, "Hit 1 here and nearby · +1 meter", "Range 1"],
+  A: [1, "Post constables", "Protection 2", "Within 1 road"],
+  B: [1, "Arrest ringleaders", "Suppress 1 · +1 assessment", "Within 1 road"],
+  C: [
+    0,
+    "Escort petitioners",
+    "Move 1 petition · +1 assessment",
+    "At an official's post",
+  ],
+  D: [
+    2,
+    "Militia sweep",
+    "Suppress 2",
+    "Within 1 road, or 2 from a well-staffed post",
+  ],
+  E: [2, "Disperse bandits", "Move 1 riot · +3 assessment", "Within 1 road"],
+  F: [
+    3,
+    "Call in the garrison",
+    "Clear 1 revolt or up to 2 riots · +1 assessment",
+    "At a well-staffed post",
+  ],
+  G: [
+    1,
+    "Fortify the town",
+    "Protection 3 · +2 assessment for blocking an eruption",
+    "Within 2 roads",
+  ],
+  H: [
+    2,
+    "Issue a proclamation",
+    "Suppress 1 here and in each neighbour · +1 assessment",
+    "Within 1 road",
+  ],
 };
+const orderName = (t) => tiles[t][1];
+const orderList = (ids) => ids.map(orderName).join(" · ");
 const capacity = (s) => [1, 2, 2, 3, 4][s.Capacity];
-export const stats = (s) => [
-  ["Turn", s.turn, 10, "hourglass"],
-  ["Coins", s.currency, 0, "coins"],
-  ["Meter", s.meter, 18, "gauge"],
-  ["Scars", s.scars, 5, "heart-crack", s.scars >= 4],
+const tracks = { Output: "Revenue", Capacity: "Orders" };
+const modes = ["Grow & draft", "Grow twice", "Recover"];
+const modeNames = ["Appoint & adopt", "Appoint twice", "Settle accounts"];
+const calendar = [
+  ["Collection", "flame"],
+  ["Escalation", "trending-up"],
+  ["New petitions", "sprout"],
 ];
-export const ending = (s) =>
-  s.result === "Victory"
-    ? "You met the clearance target."
-    : s.scars >= 5
-      ? "Five scars were taken. Shield the attacking set before resolving threats."
-      : sum(s.presence) === 0
-        ? "Your last presence was lost."
-        : "The ten turns are over. Use meter bonuses to ease the goal.";
 const sets = [
   [0, 4, 8],
   [1, 3, 5],
   [2, 6, 7],
 ];
+function calendarEvent(n, turn) {
+  const group = sets.findIndex((set) => set.includes(n));
+  return calendar[(group - (turn % 3) + 3) % 3];
+}
+export const stats = (s) => [
+  ["Period", s.turn, 10, "hourglass"],
+  ["Cash", s.currency, 0, "coins"],
+  ["Assessment", s.meter, 18, "scroll-text", false, tierGoal(s)],
+  ["Disgrace", s.scars, 5, "flame", s.scars >= 4],
+];
+export const ending = (s) =>
+  s.result === "Victory"
+    ? "The court has examined your memorials and declares Sedgewater County to be in harmony."
+    : s.scars >= 5
+      ? "Five marks stand against your name. The court dismisses you in disgrace."
+      : sum(s.presence) === 0
+        ? "Your last official is gone. The county can no longer be governed."
+        : "Your term has expired. The court has issued no declaration of harmony.";
+
 function tile(t, plan, active, index = "") {
-  if (t === "+2 currency") return pick("Take 2 coins", plan, active);
-  const [cost, effect, range] = tiles[t];
+  if (t === "+2 currency") return pick("Take 2 strings of cash", plan, active);
+  const [cost, name, effect, range] = tiles[t];
   return pick(
-    option(`${index}${t} · ${icon("coins")} ${cost}`, effect + " · " + range),
+    option(
+      `<span class="order-name">${index}${name}</span><span class="price">${icon("coins")} ${cost}</span>`,
+      effect + " · " + range,
+    ),
     plan,
     active,
     "tile",
+    `${index}${name}, cost ${cost}. ${effect}. ${range}.`,
   );
 }
+
+export function actionLabel(s, action) {
+  if (s.phase === "Growth") {
+    const [mode, ...args] = action;
+    return [
+      modeNames[modes.indexOf(mode)],
+      ...args.map((value) => {
+        if (value.includes(" N")) {
+          const [track, node] = value.split(" ");
+          return tracks[track] + " at " + town(node);
+        }
+        return value === "+2 currency" ? "2 strings of cash" : orderName(value);
+      }),
+    ].join(" · ");
+  }
+  if (s.phase === "Select") {
+    const orders = action
+      .slice(0, -1)
+      .map((t) =>
+        t.startsWith("Hold ")
+          ? orderName(t.slice(5)) + " (evening)"
+          : orderName(t),
+      );
+    return orders.join(" → ") || "Issue no orders";
+  }
+  if (s.phase === "Threat") return "Tax collection";
+  const order = orderName(s.phase === "Held" ? s.held : s.selected[0]);
+  return [
+    order,
+    ...action
+      .slice(1)
+      .filter((node) => node !== "Here")
+      .map(town),
+  ].join(" → ");
+}
+
 export function view(s, m, d) {
-  const phase = s.phase,
-    i = s.turn % 3;
-  const bar = ribbon(
-    ["Attack", "Rise", "Spawn"].map((a, k) => [
-      a,
-      sets[(i + k) % 3].join("·"),
-      ["flame", "trending-up", "sprout"][k],
-    ]),
-  );
+  const phase = s.phase;
   let title,
     prompt,
     action,
@@ -91,10 +158,9 @@ export function view(s, m, d) {
     missing = "",
     at = [],
     targets = {};
-  const modes = ["Grow & draft", "Grow twice", "Recover"];
   if (phase === "Growth") {
-    title = "Growth";
-    verb = "Collect income";
+    title = "Appointments";
+    verb = "Enter appointments & collect tax";
     const mode = d.mode || modes.find((k) => m.some((a) => a[0] === k)),
       first = d.first;
     const twice = mode === modes[1],
@@ -104,7 +170,14 @@ export function view(s, m, d) {
     controls = row(
       ...modes.map((name, j) =>
         pick(
-          option(name, ["1 token + tile", "2 tokens + coin", "Refresh +2"][j]),
+          option(
+            modeNames[j],
+            [
+              s.pool.length ? "1 official & 1 order" : "1 official & 2 cash",
+              "2 officials & 1 cash",
+              "Recall orders & gain 2 cash",
+            ][j],
+          ),
           m.some((a) => a[0] === name) ? { mode: name } : null,
           name === mode,
           "mode",
@@ -113,21 +186,28 @@ export function view(s, m, d) {
     );
     if (mode === "Recover") {
       action = pool[0];
-      prompt = "Return every spent tile, gain 2 coins and collect income.";
-      controls += caption("Recover", s.spent.join(" · ") || "No spent tiles");
+      prompt =
+        "Recall all spent orders, receive two strings of cash, then collect the tax.";
+      verb = "Settle accounts & collect tax";
+      controls += caption(
+        "Orders to recall",
+        orderList(s.spent) || "None spent",
+      );
     } else {
-      const tracks = ["Output", "Capacity"].filter((t) =>
+      const availableTracks = ["Output", "Capacity"].filter((t) =>
         pool.some((a) => a[k].startsWith(t)),
       );
-      const track = d.track || tracks[0];
+      const track = d.track || availableTracks[0];
       const current = second ? d.second : first;
       const chosen = second ? [first, current] : [current];
       at = chosen.filter(Boolean).map((v) => v.split(" ")[1]);
-      prompt = `Pick a track, then a node within ${twice ? "1 step" : "2 steps"} of presence. ${tierGoal(s)} to win.`;
+      prompt = `Choose a post, then a township within ${twice ? "one road" : "two roads"} of an official.`;
       controls +=
         caption(
-          second ? "Token 2 · first on " + at[0] : "Token 1",
-          current || "Tap a node",
+          second
+            ? "Second appointment · first at " + town(at[0])
+            : "First appointment",
+          current ? town(current.split(" ")[1]) : "Select a township",
         ) +
         row(
           ...["Output", "Capacity"].map((t) => {
@@ -137,11 +217,16 @@ export function view(s, m, d) {
             const result = values[ix + 1];
             return pick(
               option(
-                t + " " + values[ix] + (result ? " → " + result : " · Max"),
-                t === "Output" ? "Coins / turn" : "Plays / turn",
+                tracks[t] +
+                  " " +
+                  values[ix] +
+                  (result ? " → " + result : " · Max"),
+                t === "Output"
+                  ? "Cash strings per period"
+                  : "Orders per period",
                 t === "Output" ? "coins" : "layers",
               ),
-              tracks.includes(t)
+              availableTracks.includes(t)
                 ? { mode, track: t, first: second ? first : null, tile: d.tile }
                 : null,
               t === track,
@@ -158,7 +243,7 @@ export function view(s, m, d) {
         const offers = s.pool.length ? s.pool.slice(0, 2) : ["+2 currency"];
         const selected = d.tile || offers[0];
         controls +=
-          caption("Draft one") +
+          caption("Adopt a measure") +
           row(
             ...offers.map((t) =>
               tile(t, { ...d, mode, tile: t }, t === selected),
@@ -166,13 +251,13 @@ export function view(s, m, d) {
           );
         action = pool.find((a) => a[1] === first && a[2] === selected);
       } else {
-        if (second) controls += pick("Redo first token", { mode });
+        if (second) controls += pick("Revise first appointment", { mode });
         action = pool.find((a) => a[1] === first && a[2] === d.second);
       }
-      missing = second ? "Place the second token" : "Place a token";
+      missing = second ? "Choose the second township" : "Choose a township";
     }
   } else if (phase === "Select") {
-    title = "Choose tiles";
+    title = "Morning orders";
     const order = d.order || [];
     const held = order.includes(d.held) ? d.held : null;
     const cost = sum(order.map((t) => tiles[t][0]));
@@ -180,11 +265,12 @@ export function view(s, m, d) {
       ...(h ? [...o.filter((x) => x !== h), "Hold " + h] : o),
       "Finish selection",
     ];
-    prompt = "Tap tiles in play order. " + tierGoal(s) + " to win.";
+    prompt =
+      "Select orders in dispatch order. Payment is due when you requisition them.";
     controls =
       caption(
-        `${order.length} / ${capacity(s)} plays`,
-        `${s.currency - cost} coins left`,
+        `${order.length} / ${capacity(s)} orders`,
+        `${s.currency - cost} cash left`,
       ) +
       `<div class="tiles">${s.ready
         .map((t) => {
@@ -203,12 +289,15 @@ export function view(s, m, d) {
         })
         .join("")}</div>` +
       (order.length
-        ? caption("Hold one for after the threats", held ? held + " held" : "None held") +
+        ? caption(
+            "Reserve an evening dispatch",
+            held ? orderName(held) : "None reserved",
+          ) +
           row(
             pick("None", { order }, !held),
             ...order.map((t) =>
               pick(
-                "Hold " + t,
+                orderName(t),
                 holdable(t) &&
                   m.some((a) => a.join() === chosen(order, t).join())
                   ? { order, held: t }
@@ -218,35 +307,31 @@ export function view(s, m, d) {
             ),
           )
         : "") +
-      caption("Spent", s.spent.join(" · ") || "None");
+      caption("Spent orders", orderList(s.spent) || "None");
     action = m.find((a) => a.join() === chosen(order, held).join());
-    const now = order.filter((t) => t !== held);
-    verb = order.length
-      ? [now.length ? "Play " + now.join(" → ") : "", held ? "hold " + held : ""]
-          .filter(Boolean)
-          .join(", ")
-      : "Skip tile plays";
-    if (verb[0] === "h") verb = "H" + verb.slice(1);
+
+    verb = order.length ? "Requisition orders" : "Issue no orders";
   } else if (phase === "Tiles" || phase === "Held") {
     const late = phase === "Held",
       t = late ? s.held : s.selected[0],
-      options = m.filter((a) => a[1] === d.cell);
-    title = (late ? "Held tile " : "Tile ") + t;
-    prompt = tiles[t][1] + ". " + tiles[t][2] + ".";
+      options = d.cell ? m.filter((a) => a[1] === d.cell) : [];
+    title = orderName(t);
+    prompt = tiles[t][2] + ". " + tiles[t][3] + ".";
     const noTarget = m[0][0] === "Spend tile";
-    if (noTarget) prompt += " No legal target. This tile must be spent.";
+    if (noTarget)
+      prompt += " No township is within reach. This order must be spent.";
     else
       prompt += d.cell
-        ? " Selected " + d.cell + "."
-        : " Tap an available node.";
+        ? " Selected " + town(d.cell) + "."
+        : " Select a township on the map.";
     const move = options.some((a) => a[2] !== "Here");
     for (const a of m) if (a[1]) targets[a[1]] = { cell: a[1] };
     if (move) {
       controls +=
-        caption("Push from " + d.cell, "Tap a neighbor") +
+        caption("Transfer from " + town(d.cell), "Choose a neighbour") +
         row(
           ...options.map((a) =>
-            pick(a[2], { ...d, dest: a[2] }, a[2] === d.dest),
+            pick(town(a[2]), { ...d, dest: a[2] }, a[2] === d.dest),
           ),
         );
       if (!d.dest)
@@ -254,52 +339,68 @@ export function view(s, m, d) {
     }
     at = [d.cell, d.dest];
     action = noTarget ? m[0] : options.find((a) => a[2] === (d.dest || "Here"));
-    missing = move ? "Choose a destination" : "Choose a highlighted node";
-    verb = noTarget ? "Spend tile" : "Resolve tile " + t;
-    if (late) prompt = "The threats have moved. " + prompt;
+    missing = move ? "Choose a destination" : "Choose a township";
+    verb = noTarget ? "File unused order" : "Dispatch order";
+    if (late) prompt = "Evening dispatch. " + prompt;
     controls += caption(
       "Then",
       late
-        ? "Next turn"
+        ? "Close the period"
         : [
-            s.selected.slice(1).join(" → "),
-            "Threat phase",
-            s.held ? "held " + s.held : "",
+            orderList(s.selected.slice(1)),
+            "Tax collection",
+            s.held ? "Evening dispatch · " + orderName(s.held) : "",
           ]
             .filter(Boolean)
             .join(" → "),
     );
   } else {
-    title = "Threat phase";
+    title = "Tax collection";
     prompt =
-      "Attack first, then escalate occupied nodes and spawn. Check the forecast before advancing." +
-      (s.held ? ` Then aim held tile ${s.held}.` : "");
+      "Collect tax in the marked townships. Unrest escalates in the next group and a new petition may arrive in the third." +
+      (s.held
+        ? ` Then direct the evening dispatch, ${orderName(s.held)}.`
+        : "");
     action = m[0];
-    verb = "Resolve threats";
+    verb = "Advance the calendar";
   }
   const grid = map((n) => {
-    const name = "N" + n,
+    const node = "N" + n,
       count = s.presence[n],
-      hot = sets[i].includes(n),
-      t = s.threats[n];
+      protection = s.shield[n];
+    const [event, glyph] = calendarEvent(n, s.turn);
+    const tiers = s.threats[n];
+    const level =
+      tiers.length > 1
+        ? [1, 2, 3]
+            .map((t) => {
+              const total = tiers.filter((value) => value === t).length;
+              return total
+                ? `<span class="incident">${t}${total > 1 ? "×" + total : ""}</span>`
+                : "";
+            })
+            .join("")
+        : ["Quiet", "Petition", "Riot", "Revolt"][tiers[0] || 0];
     return {
-      body: `<small>${name} <span>●${count}</span></small><b>${threats(t)}</b>`,
-      label: `${name}, ${count} presence, tiers ${t.join(", ") || "none"}, shield ${s.shield[n]}${hot ? ", attacking" : ""}`,
-      active: at.includes(name),
-      plan: targets[name],
-      style: `${hot ? "hot" : ""} ${count ? "occupied" : ""} ${Object.keys(targets).length && !targets[name] ? "muted" : ""}`,
-      badge: s.shield[n]
-        ? icon("shield") + s.shield[n]
-        : hot
-          ? icon("flame")
-          : "",
+      body: `<span class="station">${icon(glyph)} ${townships[n]}</span>
+        <span class="unrest">${level}</span>
+        <span class="post">${icon("official")} ${count}${protection ? ` · ${icon("shield")} ${protection}` : ""}</span>`,
+      label: `${townships[n]}, ${event}, ${unrest(tiers)}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}, protection ${protection}`,
+      active: at.includes(node),
+      plan: targets[node],
+      style: [
+        n === 4 ? "seat" : "",
+        tiers.length ? "troubled" : "",
+        count ? "staffed" : "",
+      ].join(" "),
     };
   });
   return {
     board:
-      bar +
+      `<div class="map-heading"><div><p class="overline">Township map</p><h2>Sedgewater County</h2></div><span class="north" aria-label="North is up">↑<small>N</small></span></div>` +
       grid +
-      `<div class="legend">● Presence · Numbers show threat tiers · ${icon("flame")} Attack</div>`,
+      `<div class="calendar"><strong>Tax calendar</strong><div>${calendar.map(([name, glyph]) => `<span>${icon(glyph)} ${name}</span>`).join("")}</div></div>
+      <div class="map-key">${icon("official")} Officials &nbsp;·&nbsp; ${icon("shield")} Protection <button class="text" data-cmd="towns">Township register ${icon("chevron-right")}</button></div>`,
     title,
     prompt,
     action,
@@ -308,21 +409,39 @@ export function view(s, m, d) {
     missing,
   };
 }
+
+export function townshipRegister(s) {
+  return townships
+    .map((name, n) => {
+      const event = calendarEvent(n, s.turn)[0];
+      return `<section class="entry"><h3>${name}</h3><p>${event} · ${unrest(s.threats[n])} (strength ${sum(s.threats[n])}). Officials posted: ${s.presence[n]}. Protection: ${s.shield[n]}.</p><small>Roads to ${edges[n].map((i) => townships[i]).join(", ")}.</small></section>`;
+    })
+    .join("");
+}
+
 export function describe(s, a, n) {
-  const details = tierChanges(s, n, "N");
-  const spent = n.scars - s.scars;
+  const details = tierChanges(s, n);
+  const marks = n.scars - s.scars,
+    gain = n.meter - s.meter;
   let summary;
   if (s.phase === "Growth") {
-    summary = `+${n.currency - s.currency} coins · ${capacity(n)} tile play${capacity(n) === 1 ? "" : "s"} available`;
-    details.push("Ready tiles · " + n.ready.join(" "));
-  } else if (s.phase === "Select")
+    summary = `+${n.currency - s.currency} cash · ${capacity(n)} ${capacity(n) === 1 ? "order" : "orders"} available`;
+    details.push("Orders on hand · " + orderList(n.ready));
+  } else if (s.phase === "Select") {
     summary =
       n.selected.length || n.held
-        ? `Spend ${s.currency - n.currency} coins · ${[n.selected.join(" → "), n.held ? "hold " + n.held : ""].filter(Boolean).join(" · ")}`
-        : "Go straight to threats";
-  else if (s.phase === "Tiles" || s.phase === "Held")
-    summary = `+${n.meter - s.meter} meter · ${n.threats.flat().length} threats left`;
-  else
-    summary = `${spent ? spent + (spent === 1 ? " new scar" : " new scars") : "No new scars"} · ${sum(n.presence)} presence left`;
-  return { summary, details: [...details, tierGoal(n)], danger: spent > 0 };
+        ? `Pay ${s.currency - n.currency} cash · ${actionLabel(s, a)}`
+        : "Proceed directly to collection";
+  } else if (s.phase === "Tiles" || s.phase === "Held") {
+    summary = `+${gain} assessment · ${n.threats.flat().length} incidents remain`;
+  } else {
+    summary = `${marks ? "+" + marks + " disgrace" : "No new disgrace"} · ${sum(n.presence)} officials remain`;
+    if (gain) details.push(`Fortification report · +${gain} assessment`);
+  }
+  if (
+    Math.min(2, Math.floor(n.meter / 6)) > Math.min(2, Math.floor(s.meter / 6))
+  )
+    details.push("The court awards a commendation and a string of cash.");
+  details.push("Court scrutiny · " + tierGoal(n));
+  return { summary, details, danger: marks > 0 };
 }

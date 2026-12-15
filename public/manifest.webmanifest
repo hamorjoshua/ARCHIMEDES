@@ -1,12 +1,12 @@
 {
-  "name": "02 \u00b7 Tile Grid",
-  "short_name": "Tile Grid",
-  "description": "Uncover income and capacity. Raise Meter P to ease the clearance target.",
+  "name": "02 · County Register",
+  "short_name": "County Register",
+  "description": "Govern Sedgewater County for ten periods and report to the imperial court.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f3e9",
-  "theme_color": "#f6f3e9",
+  "background_color": "#f6f2e8",
+  "theme_color": "#f6f2e8",
   "icons": [
     {
       "src": "./icon-192.png",
