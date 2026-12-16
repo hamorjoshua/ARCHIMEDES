@@ -1,8 +1,8 @@
 
 const scope = self.registration.scope;
 const prefix = `tactile-uncoverer:${scope}:`;
-const cacheName = prefix + '7e011a02bb23';
-const urls = ["index.html","NOTICE.txt","apple-touch-icon.png","icon-192.png","icon-512.png","manifest.webmanifest","maskable-512.png","assets/fraunces-rT_7SC_4.woff2","assets/towns-ASXQIgYH.webp","assets/desk-BfSENXMJ.webp","assets/scenes-id5OYV0M.webp","assets/dm-sans-Xz1IZZA0.woff2","assets/valley-BULmdZbv.webp","assets/atlas-C1t3ZiG7.webp","assets/index-BKUdk4Ee.css","assets/index-uKHIpQok.js"].map((path) => new URL(path, scope).href);
+const cacheName = prefix + 'c92156dd29d5';
+const urls = ["index.html","NOTICE.txt","apple-touch-icon.png","icon-192.png","icon-512.png","manifest.webmanifest","maskable-512.png","assets/dm-sans-Xz1IZZA0.woff2","assets/fraunces-rT_7SC_4.woff2","assets/towns-ASXQIgYH.webp","assets/scenes-id5OYV0M.webp","assets/desk-BfSENXMJ.webp","assets/atlas-C1t3ZiG7.webp","assets/valley-BULmdZbv.webp","assets/index-OrCWx4CN.css","assets/index-CDX4UfzZ.js"].map((path) => new URL(path, scope).href);
 const index = new URL('index.html', scope).href;
 
 self.addEventListener('install', (event) => {
