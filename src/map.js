@@ -74,7 +74,7 @@ export function tierChanges(s, next) {
     if (s.presence[i] !== next.presence[i])
       change.push(`officials ${s.presence[i]} → ${next.presence[i]}`);
     if (s.shield[i] !== next.shield[i])
-      change.push(`protection ${s.shield[i]} → ${next.shield[i]}`);
+      change.push(`Containment ${s.shield[i]} → ${next.shield[i]}`);
     return change.length ? [townships[i] + " · " + change.join(", ")] : [];
   });
 }

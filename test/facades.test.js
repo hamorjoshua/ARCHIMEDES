@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initRun, legalActions } from "../src/engine.js";
-import { observed } from "../src/facades.js";
+import { observed, painting } from "../src/atlas.js";
 import { view, ending } from "../src/play.js";
 
-test("the inspector overlooks incidents by strength at the three assessment thresholds", () => {
+test("the Atlas omits incidents by strength at all three Merit thresholds", () => {
   const actual = [2, 1, 3, 2];
   for (const [meter, visible] of [
     [5, actual],
@@ -19,7 +19,7 @@ test("the inspector overlooks incidents by strength at the three assessment thre
   assert.deepEqual(actual, [2, 1, 3, 2]);
 });
 
-test("inspection shows only the current report and preserves pending appointments", () => {
+test("the Atlas shows only the current report and preserves pending appointments", () => {
   const s = initRun();
   s.meter = 12;
   s.threats[0] = [2, 3];
@@ -33,23 +33,23 @@ test("inspection shows only the current report and preserves pending appointment
   const county = render("county");
   assert.match(county.board, /class="smoke"/);
   assert.match(county.board, /1 to be appointed/);
-  const report = render("inspector");
-  assert.match(report.board, /Reedbank, inspector sees 1 revolt/);
-  assert.match(report.board, /class="standard"/);
+  const report = render("atlas");
+  assert.match(report.board, /Reedbank, 1 revolt/);
+  assert.match(report.board, /class="vignette revolt"/);
   assert.doesNotMatch(report.board, /class="smoke"|data-plan=|to be appointed/);
   assert.deepEqual(render("calendar").action, county.action);
   assert.deepEqual(render("county"), county);
 });
 
-test("hidden riots still tear the facade and cost officials during collection", () => {
+test("omitted riots still cause Outbreaks and cost officials during collection", () => {
   const s = initRun();
   s.phase = "Threat";
   s.meter = 12;
   s.threats[1] = [2];
   s.presence[1] = 1;
   const actions = legalActions(s);
-  const report = view(s, actions, {}, "inspector");
-  assert.match(report.board, /North Ford, inspector sees quiet/);
+  const report = view(s, actions, {}, "atlas");
+  assert.match(report.board, /North Ford, quiet/);
   assert.doesNotMatch(report.board, /class="tear"/);
   const actual = view(s, actions, {});
   assert.match(actual.board, /class="tear"/);
@@ -64,7 +64,7 @@ test("victory text distinguishes an empty register from a misleading memorial", 
   assert.match(ending(s), /quiet streets/);
 });
 
-test("eruption previews stop when the first eruption ends the term", () => {
+test("Outbreak previews stop when the first Outbreak ends the term", () => {
   const s = initRun();
   s.phase = "Threat";
   s.scars = 4;
@@ -73,4 +73,41 @@ test("eruption previews stop when the first eruption ends the term", () => {
   assert.equal((board.match(/class="tear"/g) || []).length, 1);
   assert.match(board, /North Ford[^"]*breaks through/);
   assert.doesNotMatch(board, /West Weir[^"]*breaks through/);
+});
+
+test("the painting shows local scenes without counters or game pieces", () => {
+  const s = initRun();
+  s.threats[0] = [3, 1, 2, 2];
+  const art = painting(s);
+  assert.equal((art.match(/role="img"/g) || []).length, 9);
+  assert.doesNotMatch(art, /button|badge|station|class="roads"|data-plan/);
+  assert.match(art, /Reedbank, 1 petition, 2 riots, 1 revolt/);
+  assert.equal((art.match(/vignette riot/g) || []).length, 2);
+  assert.equal((art.match(/vignette petition/g) || []).length, 2);
+  assert.equal((art.match(/vignette revolt/g) || []).length, 1);
+  s.meter = 6;
+  assert.doesNotMatch(painting(s), /petition/);
+  assert.match(painting(s), /vignette riot/);
+  s.meter = 12;
+  assert.doesNotMatch(painting(s), /petition|riot/);
+  assert.match(painting(s), /vignette revolt/);
+  s.meter = 18;
+  const certified = painting(s);
+  assert.doesNotMatch(certified, /vignette/);
+  assert.equal(
+    certified,
+    painting({ ...s, meter: 4, threats: s.threats.map(() => []) }),
+  );
+});
+
+test("the Atlas does not paint the forecast while an order is being aimed", () => {
+  const s = { ...initRun(), phase: "Tiles", selected: ["E"], meter: 3 };
+  const draft = { cell: "N0", dest: "N1" };
+  const report = view(s, legalActions(s), draft, "atlas");
+  assert.match(report.board, /Reedbank, 1 riot/);
+  assert.match(report.board, /North Ford, quiet/);
+  assert.match(report.board, /Pine Gate, 1 petition/);
+  const county = view(s, legalActions(s), draft);
+  assert.deepEqual(county.action, ["Tile E", "N0", "N1"]);
+  assert.match(county.board, /North Ford[^"]*after this order: 1 riot/);
 });

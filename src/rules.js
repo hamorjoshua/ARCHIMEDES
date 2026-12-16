@@ -124,9 +124,11 @@ function meter(s, amt) {
   for (const threshold of [6, 12])
     if (old < threshold && s.meter >= threshold) s.currency++;
 }
+// The court certifies precisely when no incident belongs in the Atlas.
+export const atlasLevel = (meter) => Math.min(3, Math.floor(meter / 6));
+export const recorded = (tier, meter) => tier > atlasLevel(meter);
 function check(s) {
-  if (s.threats.flat().every((t) => t <= Math.floor(s.meter / 6)))
-    s.result = "Victory";
+  if (!s.threats.flat().some((t) => recorded(t, s.meter))) s.result = "Victory";
 }
 export function resolve(s, [a, b, c, ...rest]) {
   if (s.phase === "Growth") {

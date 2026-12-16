@@ -1,14 +1,16 @@
 import "./style.css";
 import "./game.css";
+import "./atlas.css";
 import { name as title, goal } from "./info.js";
 import { initRun, legalActions, simulateAction } from "./engine.js";
-import { observed } from "./facades.js";
-import { icon, esc, status, tierGoal, tour } from "./pieces.js";
+import { atlasKey, observed, standard, standards, painting } from "./atlas.js";
+import { icon, esc, status } from "./pieces.js";
 import {
   view,
   countyBoard,
   guide,
   actionLabel,
+  memorialText,
   townshipRegister,
   describe,
   stats,
@@ -83,14 +85,23 @@ function save() {
 const details = (r) =>
   `<p class="intro">${esc(r.summary)}</p>${r.details.map((d) => `<p class="event">${esc(d)}</p>`).join("")}`;
 function memorialEntry(entry) {
-  return `<article class="memorial"><div><p class="overline">Memorial to court · Period ${entry.turn}</p><h3>${esc(entry.subject)}</h3><p>Assessment entered at ${entry.assessment}.</p></div><span class="stamp">+${entry.gain}</span></article>`;
+  const { title, report, route } = memorialText(entry.subject);
+  return `<article class="memorial"><div>
+    <p class="overline">Memorial to court · Period ${entry.turn}</p>
+    <h3>${esc(title)}</h3>
+    ${report ? `<p class="quote">“${esc(report)}”</p>` : ""}
+    <p>${route ? esc(route) + " · " : ""}${entry.assessment} Merit on record</p>
+    </div><span class="stamp">+${entry.gain}</span></article>`;
 }
 
-function inspector() {
-  const [, quote] = tour[Math.min(3, Math.floor(state.meter / 6))];
-  return `<section class="registry" aria-label="Inspector’s tour">
+function registry() {
+  const quote =
+    state.result === "Victory"
+      ? "The people are content. The roads are safe. The fields are tended. Harmony prevails throughout the county."
+      : standard(state)[2];
+  return `<section class="registry" aria-label="Court correspondence">
     <span class="illustration art-0"></span>
-    <div><p class="overline">Imperial inspector</p>
+    <div><p class="overline">Imperial Secretariat</p>
     <p class="quote">“${quote}”</p>
     <button class="text" data-cmd="memorials">${icon("scroll-text")} Memorials (${memorials.length}) ${icon("chevron-right")}</button></div>
     </section>`;
@@ -99,36 +110,39 @@ function inspector() {
 function tally() {
   const tiers = state.threats.flat();
   const seen = observed(tiers, state.meter).length;
-  return `<div class="tally"><div><b>${seen}</b> Visible</div><div><b>${tiers.length - seen}</b> Concealed</div></div>`;
+  return `<div class="tally"><div><b>${seen}</b> In the Atlas</div><div><b>${tiers.length - seen}</b> Omitted</div></div>`;
 }
 
 function verdict() {
   const won = state.result === "Victory";
-  const inspecting = layer === "inspector";
+  const inAtlas = layer === "atlas";
   return `<div class="planTop final">
     <p class="overline">${won ? "Victory" : "Defeat"} · Period ${state.turn}</p>
-    <h2 tabindex="-1">${won ? "Declaration of harmony" : "End of commission"}</h2>
+    <h2 tabindex="-1">${won ? "Certification" : "End of commission"}</h2>
     <span class="illustration art-${won ? "1" : "0"}"></span>
     <p>${ending(state)}</p>
     ${tally()}
-    <button class="text" data-view="${inspecting ? "county" : "inspector"}">${icon("eye")} ${inspecting ? "See the real county" : "See what the inspector saw"}</button>
+    <button class="text" data-view="${inAtlas ? "county" : "atlas"}">${icon("eye")} ${inAtlas ? "See the County" : "Open the Atlas"}</button>
     <button class="primary" data-cmd="new">Take office again ${icon("rotate-ccw")}</button>
     <button class="text" data-cmd="review">Office journal</button>
     </div>`;
 }
 
-function inspection() {
-  return `<div class="planTop"><p class="overline">Assessment · ${state.meter}</p>
-    <h2>Inspector’s view</h2>
-    <p class="prompt">${goal}</p></div>
+function atlasEntry() {
+  return `<div class="planTop">
+    <p class="overline">The Great Pacification</p>
+    <h2>The Atlas of Perfect Harmony</h2>
+    <p class="prompt">The Emperor has proclaimed peace throughout the realm. Your painting must bear witness to it.</p></div>
+    ${atlasKey(state)}
     ${tally()}
-    <p>Hidden incidents still grow and can erupt at collection. This view shows the county before your planned move.</p>
-    <ol class="levels">${tour
+    <p>Certification requires a peaceful painting. Quiet the County or earn enough Merit for the court to omit the unrest.</p>
+    <ol class="levels" aria-label="Merit required for each instruction">${standards
       .map(
-        ([label], i) =>
-          `<li class="${Math.floor(state.meter / 6) === i ? "current" : ""}"><span>${["0–5", "6–11", "12–17", "18+"][i]}</span><div>${label}<small>${tierGoal({ meter: i * 6 })}</small></div></li>`,
+        (row) =>
+          `<li${standard(state) === row ? ' class="current" aria-current="true"' : ""}><span>${row[0]} Merit</span>${row[1]}</li>`,
       )
       .join("")}</ol>
+    <p class="foot">The painting reflects your last confirmed move. Omitted unrest can still cause an Outbreak in the County.</p>
     <button class="primary" data-view="${previousLayer}">${icon("undo-2")} Return to plan</button>`;
 }
 
@@ -154,10 +168,12 @@ function planner(p, result, caution) {
         ? `<button class="primary" id="commit" data-cmd="commit">${p.verb} ${icon("arrow-right")}</button>`
         : choosingTown
           ? `<button class="map-prompt" data-cmd="map">${icon("pin")}${p.missing}</button>`
-          : ""
+          : p.missing
+            ? `<button class="primary" disabled>${p.missing} ${icon("lock-keyhole")}</button>`
+            : ""
     }
     ${draft.order?.length || draft.cell ? `<button class="text reset" data-cmd="clear">${icon("undo-2")} Reset plan</button>` : ""}
-    </div>`;
+    </div>${p.roster}`;
 }
 
 function render() {
@@ -181,17 +197,17 @@ function render() {
   const result = next?.result;
   const caution =
     result === "Defeat" || (result !== "Victory" && report?.danger);
-  const inspecting = layer === "inspector";
-  game.innerHTML = `<section class="table" aria-label="County map and tax calendar">${p.board}</section>
-    <section class="planner" aria-label="${done ? "Verdict" : inspecting ? "Inspection report" : "Plan an instruction"}">
-      <div class="content">${done ? verdict() : inspecting ? inspection() : planner(p, result, caution)}</div>
-      ${inspector()}
+  const inAtlas = layer === "atlas";
+  game.innerHTML = `<section class="table" aria-label="${inAtlas ? "The Atlas of Perfect Harmony" : "County map and tax calendar"}">${p.board}</section>
+    <section class="planner" aria-label="${done ? "Verdict" : inAtlas ? "Atlas entry" : "Plan an instruction"}">
+      <div class="content">${done ? verdict() : inAtlas ? atlasEntry() : planner(p, result, caution)}</div>
+      ${registry()}
       ${!done && records.length ? `<button class="recap" data-cmd="review">${icon("history")} Last entry · ${esc(records[0].summary)}</button>` : ""}
     </section>`;
   $("#spoken").textContent = done
     ? done + " " + ending(state)
-    : inspecting
-      ? "Inspector’s view. " + $(".tally").textContent
+    : inAtlas
+      ? "The Atlas of Perfect Harmony. " + $(".tally").innerText
       : [
           layer === "calendar" ? "Tax calendar" : "County map",
           p.title,
@@ -284,6 +300,12 @@ const commands = {
       { once: true },
     );
   },
+  enlarge() {
+    show("Sedgewater County", painting(state));
+    const panel = $("#body");
+    panel.scrollLeft = (panel.scrollWidth - panel.clientWidth) / 2;
+    panel.scrollTop = (panel.scrollHeight - panel.clientHeight) / 2;
+  },
   towns() {
     show("Township register", townshipRegister(state));
   },
@@ -373,6 +395,10 @@ function togglePeek(b) {
     pop.classList.toggle(
       "right",
       chip.left + chip.width / 2 > list.left + list.width / 2,
+    );
+    pop.classList.toggle(
+      "above",
+      chip.bottom + pop.offsetHeight + 8 > innerHeight,
     );
   }
 }
@@ -480,22 +506,31 @@ document.addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   if (b.classList.contains("peek")) togglePeek(b);
   else if (b.dataset.view) {
-    if (b.dataset.view === "inspector" && layer !== "inspector")
-      previousLayer = layer;
+    if (b.dataset.view === "atlas" && layer !== "atlas") previousLayer = layer;
     layer = b.dataset.view;
     render();
     document
       .querySelector(".views [aria-pressed=true]")
       .focus({ preventScroll: true });
-    if (b.closest(".planner") || matchMedia("(min-width: 881px)").matches)
+    if (
+      layer === "atlas" ||
+      b.closest(".planner") ||
+      matchMedia("(min-width: 881px)").matches
+    )
       window.scrollTo(0, 0);
   } else if (b.dataset.plan) {
+    if (b.matches(".mode.chosen")) return;
     draft = JSON.parse(b.dataset.plan);
     render();
     // On a phone the next choice may be below the map. Keep the town visible
     // when possible, and bring the next control just inside the viewport.
     if (b.matches(".node, .choice") && !b.closest(".tiles")) {
-      const target = $("#commit") || $(".controls > :last-child");
+      // Upcoming steps are visible but disabled. Scroll only to the live one.
+      const target =
+        $("#commit") ||
+        $(".controls [data-cmd=map]") ||
+        $(".choices:not(:has(.mode, .chosen)):has([data-plan])") ||
+        $(".controls > :last-child");
       if (target?.getBoundingClientRect().bottom > innerHeight)
         target.scrollIntoView({ block: "nearest" });
     }

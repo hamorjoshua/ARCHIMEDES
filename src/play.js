@@ -1,26 +1,18 @@
-import {
-  caption,
-  esc,
-  icon,
-  pick,
-  option,
-  row,
-  tierGoal,
-  sum,
-} from "./pieces.js";
+import { caption, esc, icon, pick, option, row, sum } from "./pieces.js";
 import { map, town, townships, unrest, tierChanges } from "./map.js";
-import { edges, holdable, reach } from "./rules.js";
+import { atlasLevel, edges, holdable, reach } from "./rules.js";
 import { facade, landscape, legend } from "./facades.js";
+import { atlas, tierGoal } from "./atlas.js";
 import { simulateAction } from "./engine.js";
 
 export const guide = [
   [
     "Take office",
-    "As magistrate of Sedgewater County, you have ten periods to impress the imperial inspector. Each township is a painted front. Check Inspector’s view to see the unrest he can still spot behind the boards.",
+    "The court has proclaimed the Great Pacification. To commemorate it, the Emperor has commissioned The Atlas of Perfect Harmony. As magistrate, you supply the painting of Sedgewater County.",
   ],
   [
     "Appoint officials",
-    "Touch a township on the map, then choose a revenue or orders post for it. Two officials in one township make it well staffed. Settle the accounts to recover all spent orders.",
+    "Review the grey choices before you commit. Select a township to unlock its posts. Choose Revenue or Orders, then adopt a measure or make a second appointment. Two officials in one township make it well staffed. Settle accounts to recall spent orders.",
   ],
   [
     "Issue morning orders",
@@ -28,24 +20,24 @@ export const guide = [
   ],
   [
     "Reserve an evening dispatch",
-    "Pay for one order in the morning and choose its township after collection. Constables and fortifications must be posted before collection.",
+    "Pay for one order in the morning and choose its township after collection. You must issue “Post constables” and “Secure the township” before collection.",
   ],
   [
     "Read the tax calendar",
-    "Open Tax calendar to see which townships collect, escalate or receive petitions. Smoke signals a riot. A banner signals revolt. A torn facade means an eruption is imminent. Petitions have strength 1, riots 2 and revolts 3. An unprotected strength of 2 or more earns a mark against you and costs one local official, if present.",
+    "Petitions have strength 1, riots 2 and revolts 3. At collection, subtract each township’s Containment from its total unrest. A remainder of 2 or more causes an Outbreak. You gain 1 Censure and lose a local official if present. Your term ends at 5 Censure or when you lose your last official.",
   ],
   [
     "Report to court",
-    "Putting down a riot earns one assessment mark, a revolt two. Some orders earn marks merely by being issued. At 6 the inspector overlooks petitions, at 12 he overlooks riots as well, and at 18 he declares harmony. Hidden unrest still counts at collection. Five marks against you or the loss of your last official ends your appointment.",
+    "Suppressing a riot earns 1 Merit, a revolt 2. Some orders earn Merit just for being issued. At 6 Merit the Atlas omits petitions, at 12 it also omits riots, and at 18 it omits revolts. Omitted unrest still grows in the County. The court checks for Certification after each dispatch and each Containment award. You win if the Atlas shows no unrest.",
   ],
 ];
 const tiles = {
-  A: [1, "Post constables", "Protection 2", "Within 1 road"],
-  B: [1, "Arrest ringleaders", "Suppress 1 · +1 assessment", "Within 1 road"],
+  A: [1, "Post constables", "Containment 2", "Within 1 road"],
+  B: [1, "Arrest agitators", "Suppress 1 · +1 Merit", "Within 1 road"],
   C: [
     0,
-    "Escort petitioners",
-    "Move 1 petition · +1 assessment",
+    "Redirect petitioners",
+    "Move 1 petition · +1 Merit",
     "At an official's post",
   ],
   D: [
@@ -54,23 +46,23 @@ const tiles = {
     "Suppress 2",
     "Within 1 road, or 2 from a well-staffed post",
   ],
-  E: [2, "Disperse bandits", "Move 1 riot · +3 assessment", "Within 1 road"],
+  E: [2, "Restore public order", "Move 1 riot · +3 Merit", "Within 1 road"],
   F: [
     3,
-    "Call in the garrison",
-    "Clear 1 revolt or up to 2 riots · +1 assessment",
+    "Request imperial assistance",
+    "Clear 1 revolt or up to 2 riots · +1 Merit",
     "At a well-staffed post",
   ],
   G: [
     1,
-    "Fortify the town",
-    "Protection 3 · +2 assessment for blocking an eruption",
+    "Secure the township",
+    "Containment 3 · +2 Merit for blocking an Outbreak",
     "Within 2 roads",
   ],
   H: [
     2,
     "Issue a proclamation",
-    "Suppress 1 here and in each neighbour · +1 assessment",
+    "Suppress 1 here and in each neighbour · +1 Merit",
     "Within 1 road",
   ],
 };
@@ -78,14 +70,14 @@ const orderName = (t) => tiles[t][1];
 // What each order does, in plain words, for players who have not learned the
 // keywords. Petitions have strength 1, riots 2 and revolts 3.
 const plain = {
-  A: "Adds 2 protection here until the period ends. At collection, unrest breaks through only if its strength is at least 2 more than the protection.",
-  B: "Removes one petition here. +1 assessment, even if there is none.",
-  C: "Moves one petition from here to a neighbouring township. +1 assessment, even if there is none.",
-  D: "Removes a riot here, or up to two petitions. +1 assessment per riot removed.",
-  E: "Moves one riot from here to a neighbouring township. +3 assessment, even if there is none.",
-  F: "Removes a revolt here, or up to two riots. +1 assessment, plus 2 for the revolt or 1 per riot.",
-  G: "Adds 3 protection here until the period ends. +2 assessment if it holds off an eruption at collection.",
-  H: "Removes one petition here and in each neighbouring township. +1 assessment.",
+  A: "Adds 2 Containment here until the period ends. At collection, an Outbreak occurs if unrest exceeds Containment by 2 or more.",
+  B: "Removes one petition here. +1 Merit, even if there is none.",
+  C: "Moves one petition from here to a neighbouring township. +1 Merit, even if there is none.",
+  D: "Removes a riot here, or up to two petitions. +1 Merit per riot removed.",
+  E: "Moves one riot from here to a neighbouring township. +3 Merit, even if there is none.",
+  F: "Removes a revolt here, or up to two riots. +1 Merit, plus 2 for the revolt or 1 per riot.",
+  G: "Adds 3 Containment here until the period ends. +2 Merit if it holds off an Outbreak at collection.",
+  H: "Removes one petition here and in each neighbouring township. +1 Merit.",
 };
 const orderList = (ids) => ids.map(orderName).join(" · ");
 const capacity = (s) => [1, 2, 2, 3, 4][s.Capacity];
@@ -108,22 +100,59 @@ function calendarEvent(n, turn) {
 }
 export const stats = (s) => [
   ["Period", s.turn, 10, "calendar"],
-  ["Cash", s.currency, 0, "coins"],
-  ["Assessment", s.meter, 18, "scroll-text", false, tierGoal(s)],
-  ["Disgrace", s.scars, 5, "flame", s.scars >= 4],
+  ["Treasury", s.currency, 0, "coins"],
+  ["Merit", s.meter, 18, "scroll-text", false, tierGoal(s)],
+  ["Censure", s.scars, 5, "flame", s.scars >= 4],
 ];
-export const ending = (s) =>
-  s.result === "Victory"
-    ? s.threats.flat().length
-      ? "The inspector declares Sedgewater County to be in harmony. Behind the painted fronts, he missed " +
-        unrest(s.threats.flat(), true) +
-        "."
-      : "The inspector declares Sedgewater County to be in harmony. For once, the quiet streets behind the painted fronts bear out your account."
-    : s.scars >= 5
-      ? "Five eruptions have torn through the painted fronts. The court dismisses you in disgrace."
-      : sum(s.presence) === 0
-        ? "Your last official is gone. The county can no longer be governed."
-        : "Your term has expired. The court has issued no declaration of harmony.";
+export function ending(s) {
+  if (s.result === "Victory") {
+    const actual = s.threats.flat();
+    return actual.length
+      ? "The court has certified Sedgewater County for the Atlas. Your register still lists " +
+          unrest(actual, true) +
+          "."
+      : "The court has certified Sedgewater County for the Atlas. The quiet streets of all nine townships bear out the court’s account.";
+  }
+  if (s.scars >= 5)
+    return "Five marks of Censure. The court has dismissed you from office.";
+  if (sum(s.presence) === 0)
+    return "Your last official is gone. The county can no longer be governed.";
+  return "Your term has expired. The court has withheld Certification.";
+}
+
+// Older saves record the order’s display name in the subject line.
+const formerNames = {
+  "Arrest ringleaders": "B",
+  "Escort petitioners": "C",
+  "Disperse bandits": "E",
+  "Call in the garrison": "F",
+  "Fortify the town": "G",
+};
+// The memorial reports the official outcome. Keep the actual route alongside
+// it so the magistrate can compare the two accounts, including in old saves.
+export function memorialText(subject) {
+  const [order, ...route] = subject.split(" → ");
+  const id = Object.hasOwn(formerNames, order)
+    ? formerNames[order]
+    : Object.keys(tiles).find((t) => orderName(t) === order);
+  const place = route[0];
+  const reports = {
+    B: `The agitators at ${place} have been brought to account.`,
+    C: `The petitioners at ${place} have received due attention.`,
+    D: `The militia reports the streets of ${place} cleared.`,
+    E: `Public order has been restored at ${place}.`,
+    F: `The people of ${place} have received imperial assistance.`,
+    H: `The proclamation has been read at ${place} and in the neighbouring townships.`,
+  };
+  return {
+    title: id ? orderName(id) : order,
+    route: route.join(" → "),
+    report:
+      order === "Tax collection"
+        ? "The township held firm during collection."
+        : place && reports[id],
+  };
+}
 
 function tile(t, plan, active, index = "") {
   if (t === "+2 currency") return pick("Take 2 strings of cash", plan, active);
@@ -140,20 +169,15 @@ function tile(t, plan, active, index = "") {
   );
 }
 
-// Keep the roster available without pushing the forecast off the page.
-function lineup(s, offers, selected) {
-  const col = offers.indexOf(selected) + 1,
-    chip = (t, style = "", note = "", place = "") =>
-      `<li class="${style}"${place}>${orderName(t)}${note ? `<small>${note}</small>` : ""}</li>`,
-    // Every other order opens a small card, anchored to it, saying what it does.
-    peek = (t, style = "", note = "") => {
-      const [cost, name, effect, range] = tiles[t];
-      return `<li class="${style}"><button class="peek" aria-expanded="false" aria-controls="peek-${t}">${name}${note ? `<small>${note}</small>` : ""}</button><span class="peek-pop" id="peek-${t}" role="note" hidden><strong>${name}<span class="price">${icon("coins")} ${cost}</span></strong>${plain[t]}<small>${range}</small></span></li>`;
-    };
-  return `<details class="roster"><summary>Orders after adoption</summary><ul class="lineup" aria-label="Orders after this appointment">
-    ${selected ? chip(selected, "new", "Adopted", ` style="grid-column:${col}"`) : ""}
+function lineup(s, selected, recall) {
+  const peek = (t, style = "", note = "") => {
+    const [cost, name, , range] = tiles[t];
+    return `<li class="${style}"><button class="peek" aria-expanded="false" aria-controls="peek-${t}">${name}${note ? `<small>${note}</small>` : ""}</button><span class="peek-pop" id="peek-${t}" role="note" hidden><strong>${name}<span class="price">${icon("coins")} ${cost}</span></strong>${plain[t]}<small>${range}</small></span></li>`;
+  };
+  return `<details class="roster" open><summary>Order roster</summary><ul class="lineup" aria-label="Orders after this appointment">
+    ${selected ? peek(selected, "new", "To adopt") : ""}
     ${s.ready.map((t) => peek(t)).join("")}
-    ${s.spent.map((t) => peek(t, "spent", "Spent")).join("")}
+    ${s.spent.map((t) => (recall ? peek(t, "new", "To recall") : peek(t, "spent", "Spent"))).join("")}
   </ul></details>`;
 }
 
@@ -198,12 +222,14 @@ export function view(
   d,
   layer = s.phase === "Threat" ? "calendar" : "county",
 ) {
+  if (layer === "atlas") return { board: atlas(s) };
   const phase = s.phase;
   let title,
     prompt,
     action,
     verb,
     controls = "",
+    roster = "",
     missing = "",
     at = [],
     appointed = [],
@@ -240,10 +266,6 @@ export function view(
       prompt =
         "Recall all spent orders, receive two strings of cash, then collect the tax.";
       verb = "Settle accounts & collect tax";
-      controls += caption(
-        "Orders to recall",
-        orderList(s.spent) || "None spent",
-      );
     } else {
       // Townships are chosen first. Each appointment's post, and the measure,
       // stay greyed out until its township has been chosen.
@@ -307,7 +329,7 @@ export function view(
           : null;
       };
       prompt = !first
-        ? "Choose an instruction for this period."
+        ? `Choose a township within ${twice ? "one road" : "two roads"} of an official.`
         : twice
           ? !d.posted
             ? "Choose the first official’s post."
@@ -318,28 +340,29 @@ export function view(
             ? "Choose a post for your official."
             : s.pool.length
               ? "Adopt one measure to add to your orders."
-              : "The roster is empty. Take two cash instead.";
-      if (first) {
-        controls =
-          `<button class="change-mode text" data-plan="{}">${icon("undo-2")} ${modeNames[twice ? 1 : 0]} · Change instruction</button>` +
-          caption(twice ? "First post" : "Appointment", town(nodeOf(first))) +
-          posts(first, null, firstPlan, d.posted ? first : null);
-      } else {
-        controls += `<button data-cmd="map" class="map-prompt">${icon("pin")}<span>Select a township on the map<small>Within ${twice ? "one road" : "two roads"} of an official</small></span></button>`;
-      }
+              : "No measures remain. Take two cash instead.";
+      const chooseTown = `<button data-cmd="map" class="text">${icon("pin")} Select a township</button>`;
+      controls +=
+        caption(
+          twice ? "First post" : "Appointment",
+          first ? town(nodeOf(first)) : chooseTown,
+        ) + posts(first, null, firstPlan, d.posted ? first : null);
       if (twice) {
-        if (second) {
-          controls +=
-            caption("Second post", town(nodeOf(second))) +
-            posts(
-              second,
-              trackOf(first),
-              secondPlan,
-              d.posted2 ? second : null,
-            );
-        }
-        if (first && d.posted && !second)
-          controls += `<button data-cmd="map" class="map-prompt">${icon("pin")} Select the second township</button>`;
+        controls +=
+          caption(
+            "Second post",
+            second
+              ? town(nodeOf(second))
+              : first && d.posted
+                ? chooseTown
+                : "After first post",
+          ) +
+          posts(
+            second,
+            first && d.posted ? trackOf(first) : null,
+            secondPlan,
+            d.posted2 ? second : null,
+          );
         if (first && d.posted)
           controls += pick(
             "Revise first appointment",
@@ -397,16 +420,20 @@ export function view(
         const posted = first && d.posted;
         const selected =
           offers.length === 1 ? offers[0] : offers.find((o) => o === d.tile);
-        if (posted) {
-          controls +=
-            caption(s.pool.length ? "Adopt a measure" : "Empty roster") +
-            row(
-              ...offers.map((o) =>
-                tile(o, { ...d, mode, first, tile: o }, o === selected),
+        controls +=
+          caption(
+            s.pool.length ? "Adopt a measure" : "Empty roster",
+            posted ? "" : "After posting",
+          ) +
+          row(
+            ...offers.map((o) =>
+              tile(
+                o,
+                posted ? { ...d, mode, first, tile: o } : null,
+                !!posted && o === selected,
               ),
-            );
-          if (s.pool.length) controls += lineup(s, offers, selected);
-        }
+            ),
+          );
         action = posted
           ? pool.find((a) => a[1] === first && a[2] === selected)
           : undefined;
@@ -417,6 +444,11 @@ export function view(
             : "Choose a measure";
       }
     }
+    roster = lineup(
+      s,
+      mode === modes[0] && s.pool.length ? action?.[2] : null,
+      mode === "Recover",
+    );
   } else if (phase === "Select") {
     title = "Morning orders";
     const order = d.order || [];
@@ -550,7 +582,6 @@ export function view(
   // Aiming an order (once its target is set) and tax collection preview their
   // effect on the map, as appointments preview a new official.
   const after =
-    layer !== "inspector" &&
     (phase === "Tiles" || phase === "Held" || phase === "Threat") &&
     action &&
     action[0] !== "Spend tile"
@@ -563,6 +594,7 @@ export function view(
     action,
     verb,
     controls,
+    roster,
     missing,
   };
 }
@@ -573,15 +605,14 @@ export function countyBoard(
   layer,
   { after, appointed = [], at = [], targets = {} } = {},
 ) {
-  const inspecting = layer === "inspector";
-  // Collection stops as soon as the game ends. Only preview the eruptions
+  if (layer === "atlas") return atlas(s);
+  // Collection stops as soon as the game ends. Only preview the Outbreaks
   // the engine actually resolves, in the calendar's register order.
   let marks = after && s.phase === "Threat" ? after.scars - s.scars : 0;
   const grid = map((n) => {
     const node = "N" + n;
     const [event, glyph] = calendarEvent(n, s.turn);
     const erupts =
-      !inspecting &&
       marks > 0 &&
       event === "Collection" &&
       sum(s.threats[n]) - s.shield[n] >= 2;
@@ -597,8 +628,8 @@ export function countyBoard(
         adding: appointed.filter((v) => v === node).length,
         after,
       }),
-      active: !inspecting && at.includes(node),
-      plan: inspecting ? null : targets[node],
+      active: at.includes(node),
+      plan: targets[node],
     };
   });
   return landscape(grid, layer);
@@ -606,11 +637,11 @@ export function countyBoard(
 
 export function townshipRegister(s) {
   return (
-    `${legend()}<p class="foot">${icon("official")} Officials · ${icon("wall")} Protection. The number beside each incident above is its strength. On the map, × counts repeated incidents.</p>` +
+    `${legend()}<p class="foot">${icon("official")} Officials · ${icon("wall")} Containment. The number beside each incident above is its strength. On the map, × counts repeated incidents.</p>` +
     townships
       .map((name, n) => {
         const event = calendarEvent(n, s.turn)[0];
-        return `<section class="entry"><h3>${name}</h3><p>${event} · ${unrest(s.threats[n])} (strength ${sum(s.threats[n])}). Officials posted: ${s.presence[n]}. Protection: ${s.shield[n]}.</p><small>Roads to ${edges[n].map((i) => townships[i]).join(", ")}.</small></section>`;
+        return `<section class="entry"><h3>${name}</h3><p>${event} · ${unrest(s.threats[n])} (strength ${sum(s.threats[n])}). Officials posted: ${s.presence[n]}. Containment: ${s.shield[n]}.</p><small>Roads to ${edges[n].map((i) => townships[i]).join(", ")}.</small></section>`;
       })
       .join("")
   );
@@ -630,15 +661,13 @@ export function describe(s, a, n) {
         ? `Pay ${s.currency - n.currency} cash · ${actionLabel(s, a)}`
         : "Proceed directly to collection";
   } else if (s.phase === "Tiles" || s.phase === "Held") {
-    summary = `+${gain} assessment · ${n.threats.flat().length} incidents remain`;
+    summary = `+${gain} Merit · ${n.threats.flat().length} incidents remain`;
   } else {
-    summary = `${marks ? "+" + marks + " disgrace" : "No new disgrace"} · ${sum(n.presence)} officials remain`;
-    if (gain) details.push(`Fortification report · +${gain} assessment`);
+    summary = `${marks ? "+" + marks + " Censure" : "No new Censure"} · ${sum(n.presence)} officials remain`;
+    if (gain) details.push(`Township secured · +${gain} Merit`);
   }
-  if (
-    Math.min(2, Math.floor(n.meter / 6)) > Math.min(2, Math.floor(s.meter / 6))
-  )
+  if (Math.min(2, atlasLevel(n.meter)) > Math.min(2, atlasLevel(s.meter)))
     details.push("The court awards a commendation and a string of cash.");
-  details.push("Imperial inspector · " + tierGoal(n));
+  details.push("Atlas · " + tierGoal(n));
   return { summary, details, danger: marks > 0 };
 }

@@ -3,4 +3,4 @@ export const id = 2,
   title = name,
   accent = "#9b3323",
   goal =
-    "Persuade the imperial inspector to declare harmony within ten periods.";
+    "Secure Certification for Sedgewater County in The Atlas of Perfect Harmony within ten periods.";

@@ -37,25 +37,3 @@ export const ribbon = (items) =>
 export function board(content, cls = "") {
   return `<div class="scene ${cls}">${content}</div>`;
 }
-export const tour = [
-  [
-    "On foot",
-    "I walk every street. I’ll declare harmony when all nine towns are quiet.",
-  ],
-  [
-    "By palanquin",
-    "I pass behind silk curtains. I see only riots and open revolts.",
-  ],
-  [
-    "By river barge",
-    "From my barge, only the banners of open revolt catch my eye.",
-  ],
-  ["At court", "Your memorials tell me all I need to know. I declare harmony."],
-];
-export const tierGoal = (s) =>
-  [
-    "Sees all unrest",
-    "Overlooks petitions",
-    "Sees only open revolt",
-    "Harmony declared",
-  ][Math.min(3, Math.floor(s.meter / 6))];

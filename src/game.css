@@ -17,7 +17,6 @@
   background: url("./art/valley.webp") center/100% 100% no-repeat;
   filter: saturate(.81) brightness(1.03);
 }
-.inspector::before { filter: sepia(.44) saturate(.68) brightness(1.03); }
 .map-heading {
   display: flex;
   align-items: center;
@@ -308,6 +307,7 @@
 .memorial h3 {
   font-size: 19px;
 }
+.memorial .quote { font: italic 16px/1.35 Georgia, serif; margin-top: 6px; }
 .memorial p:last-child {
   font-size: 13px;
   color: var(--muted);
@@ -344,7 +344,6 @@
   font-size: 11px;
 }
 .lineup .new {
-  grid-row: 1;
   background-color: #e5e6c6;
   border: 1px solid #8a9b8d;
   color: var(--muted);
@@ -411,6 +410,8 @@
   left: auto;
   right: 20px;
 }
+.peek-pop.above { top: auto; bottom: calc(100% + 8px); }
+.peek-pop.above::before { bottom: auto; top: 100%; transform: rotate(180deg); }
 .peek-pop strong {
   display: flex;
   justify-content: space-between;
@@ -555,7 +556,7 @@
 }
 
 /* Orders are numbered edicts. Their seals match the handbook. */
-.roster { margin-top: 4px; }
+.roster { margin-top: 14px; }
 .roster summary { font-size: 13px; min-height: 38px; padding-block: 9px; }
 .tile {
   display: flex;
@@ -599,3 +600,29 @@
 .tile small { color: #443c2b; }
 .tile .range { color: #6b5c42; margin-bottom: 0; }
 .choice:not(.tile, .mode) > .icon { margin-right: 5px; }
+
+/* Keep future choices legible in the plan, including unaffordable orders. */
+.choice:disabled, .primary:disabled {
+  color: #635e55;
+  background: #d2cbbb80;
+  border: 1px dashed #ab9d87;
+  box-shadow: none;
+  opacity: 1;
+}
+.choice:disabled :is(small, .icon) { color: inherit; }
+.choice:disabled .illustration { filter: grayscale(1); opacity: .65; }
+.caption .text { min-height: 32px; padding: 0; }
+.controls:has(.mode) .caption { min-height: 32px; margin: 0; }
+.controls:has(.mode) .tile { padding: 8px 10px; }
+.roster .lineup { margin-top: 0; }
+.roster .peek { font-weight: 550; }
+@media (min-width: 881px) {
+  .content:has(.mode) { padding-top: clamp(12px, 2.2svh, 32px); }
+  .controls:has(.mode) {
+    gap: 5px;
+    margin-top: 14px;
+  }
+  .choices:has(.mode) { gap: 7px; }
+  .mode { padding-block: 6px; }
+  .mode .illustration { width: clamp(41px, 5.45svh, 66px); }
+}

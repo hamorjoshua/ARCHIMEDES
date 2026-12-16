@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { id, name } from "../src/info.js";
 import { initRun, legalActions, simulateAction } from "../src/engine.js";
 import { reach } from "../src/rules.js";
-import { view, guide } from "../src/play.js";
+import { view, guide, memorialText, stats } from "../src/play.js";
 
 const read = (path) =>
   readFileSync(new URL("../" + path, import.meta.url), "utf8");
@@ -49,11 +49,11 @@ test("each morning order card carries the reach shown while it is held", () => {
   assert.match(card("Post constables"), /data-reach="0,1,3,4"/);
   assert.match(
     card("Post constables"),
-    /data-reaches="Adds 2 protection here[^"]*Reaches Reedbank, North Ford, West Weir, County Seat\."/,
+    /data-reaches="Adds 2 Containment here[^"]*Reaches Reedbank, North Ford, West Weir, County Seat\."/,
   );
-  assert.match(card("Escort petitioners"), /data-reach="0"/);
+  assert.match(card("Redirect petitioners"), /data-reach="0"/);
   assert.match(
-    card("Escort petitioners"),
+    card("Redirect petitioners"),
     /aria-label="[^"]*Reaches Reedbank\."/,
   );
 });
@@ -88,15 +88,15 @@ test("aiming an order previews its effect on the map", () => {
     /class="was"><span class="incident">2<\/span><span class="incident">3<\/span><\/span> → <span class="now">Revolt</,
   );
   assert.match(sweep, /Reedbank, [^"]*\(after this order: 1 revolt\)/);
-  // Disperse bandits moves the riot to North Ford.
+  // Restore public order moves the riot to North Ford.
   const moved = aim("E", { cell: "N0", dest: "N1" });
   assert.match(moved, /class="now">Revolt</);
   assert.match(moved, /class="was">Quiet<\/span> → <span class="now">Riot</);
-  // Post constables adds protection.
+  // Post constables adds Containment.
   assert.match(aim("A", { cell: "N4" }), /class="adding">\+2</);
 });
 
-test("tax collection previews eruptions, escalation and new petitions", () => {
+test("tax collection previews Outbreaks, escalation and new petitions", () => {
   const s = initRun();
   s.phase = "Threat";
   // Period 1 collects in North Ford, West Weir and East Mill, escalates
@@ -108,7 +108,7 @@ test("tax collection previews eruptions, escalation and new petitions", () => {
   assert.match(board, /node [^"]*\berupts\b[^>]*aria-label="North Ford/);
   assert.match(
     board,
-    /North Ford[^"]*breaks through at collection: \+1 disgrace, one official lost/,
+    /North Ford[^"]*breaks through at collection: \+1 Censure, one official lost/,
   );
   assert.match(board, /class="adding">−1</);
   // Pine Gate escalates from a petition to a riot as well.
@@ -123,4 +123,49 @@ test("tax collection previews eruptions, escalation and new petitions", () => {
   );
   // The legend explains the incident numbers.
   assert.match(board, /incident-key/);
+});
+
+test("the handbook, counters and order cards share court terminology", () => {
+  const s = initRun();
+  assert.deepEqual(
+    stats(s).map(([label]) => label),
+    ["Period", "Treasury", "Merit", "Censure"],
+  );
+  const html = read("index.html");
+  assert.match(html, /The Atlas of Perfect Harmony/);
+  assert.match(html, /Great Pacification/);
+  assert.match(html, /Certification/);
+  const all = { ...s, phase: "Select", ready: [..."ABCDEFGH"], pool: [] };
+  const ui = view(all, legalActions(all), {});
+  const names = [
+    "Arrest agitators",
+    "Redirect petitioners",
+    "Restore public order",
+    "Request imperial assistance",
+    "Secure the township",
+  ];
+  for (const name of names) {
+    assert.ok(html.includes(name));
+    assert.ok(ui.controls.includes(name));
+  }
+  assert.doesNotMatch(
+    [html, ui.controls, ui.board, ...guide.flat()].join(" "),
+    /inspector|painted front|assessment|disgrace|protection|eruption/i,
+  );
+});
+
+test("older memorials show the same official report and actual transfer as new ones", () => {
+  const text = memorialText("Disperse bandits → Reedbank → North Ford");
+  assert.deepEqual(
+    text,
+    memorialText("Restore public order → Reedbank → North Ford"),
+  );
+  assert.equal(text.title, "Restore public order");
+  assert.equal(text.route, "Reedbank → North Ford");
+  assert.equal(text.report, "Public order has been restored at Reedbank.");
+  assert.equal(
+    memorialText("Escort petitioners → Pine Gate").title,
+    "Redirect petitioners",
+  );
+  assert.match(memorialText("Tax collection").report, /held firm/);
 });
