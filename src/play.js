@@ -10,12 +10,13 @@ import {
 } from "./pieces.js";
 import { map, town, townships, unrest, tierChanges } from "./map.js";
 import { edges, holdable, reach } from "./rules.js";
+import { facade, landscape, legend } from "./facades.js";
 import { simulateAction } from "./engine.js";
 
 export const guide = [
   [
     "Take office",
-    "You are appointed magistrate of Sedgewater County for ten periods. Your officials collect the tax. The court judges your conduct by the memorials you send.",
+    "As magistrate of Sedgewater County, you have ten periods to impress the imperial inspector. Each township is a painted front. Check Inspector’s view to see the unrest he can still spot behind the boards.",
   ],
   [
     "Appoint officials",
@@ -31,11 +32,11 @@ export const guide = [
   ],
   [
     "Read the tax calendar",
-    "The three calendar symbols mark collection, escalation and new petitions on the map. Petitions have strength 1, riots 2 and revolts 3. An unprotected strength of 2 or more earns a mark against you and costs one local official, if present.",
+    "Open Tax calendar to see which townships collect, escalate or receive petitions. Smoke signals a riot. A banner signals revolt. A torn facade means an eruption is imminent. Petitions have strength 1, riots 2 and revolts 3. An unprotected strength of 2 or more earns a mark against you and costs one local official, if present.",
   ],
   [
     "Report to court",
-    "Putting down a riot earns one assessment mark, a revolt two. Some orders earn marks merely by being issued. At 6 the court overlooks petitions, at 12 it overlooks riots as well, and at 18 it declares harmony. Five marks against you or the loss of your last official ends your appointment.",
+    "Putting down a riot earns one assessment mark, a revolt two. Some orders earn marks merely by being issued. At 6 the inspector overlooks petitions, at 12 he overlooks riots as well, and at 18 he declares harmony. Hidden unrest still counts at collection. Five marks against you or the loss of your last official ends your appointment.",
   ],
 ];
 const tiles = {
@@ -92,7 +93,7 @@ const tracks = { Output: "Revenue", Capacity: "Orders" };
 const modes = ["Grow & draft", "Grow twice", "Recover"];
 const modeNames = ["Appoint & adopt", "Appoint twice", "Settle accounts"];
 const calendar = [
-  ["Collection", "flame"],
+  ["Collection", "coins"],
   ["Escalation", "trending-up"],
   ["New petitions", "sprout"],
 ];
@@ -106,16 +107,20 @@ function calendarEvent(n, turn) {
   return calendar[(group - (turn % 3) + 3) % 3];
 }
 export const stats = (s) => [
-  ["Period", s.turn, 10, "hourglass"],
+  ["Period", s.turn, 10, "calendar"],
   ["Cash", s.currency, 0, "coins"],
   ["Assessment", s.meter, 18, "scroll-text", false, tierGoal(s)],
   ["Disgrace", s.scars, 5, "flame", s.scars >= 4],
 ];
 export const ending = (s) =>
   s.result === "Victory"
-    ? "The court has examined your memorials and declares Sedgewater County to be in harmony."
+    ? s.threats.flat().length
+      ? "The inspector declares Sedgewater County to be in harmony. Behind the painted fronts, he missed " +
+        unrest(s.threats.flat(), true) +
+        "."
+      : "The inspector declares Sedgewater County to be in harmony. For once, the quiet streets behind the painted fronts bear out your account."
     : s.scars >= 5
-      ? "Five marks stand against your name. The court dismisses you in disgrace."
+      ? "Five eruptions have torn through the painted fronts. The court dismisses you in disgrace."
       : sum(s.presence) === 0
         ? "Your last official is gone. The county can no longer be governed."
         : "Your term has expired. The court has issued no declaration of harmony.";
@@ -124,10 +129,10 @@ function tile(t, plan, active, index = "") {
   if (t === "+2 currency") return pick("Take 2 strings of cash", plan, active);
   const [cost, name, effect, range] = tiles[t];
   return pick(
-    option(
-      `<span class="order-name">${index}${name}</span><span class="price">${icon("coins")} ${cost}</span>`,
-      effect + " · " + range,
-    ),
+    `<span class="edict"><span class="order-stamp">${t}</span>
+        <span class="price">${icon("coins")} ${cost}</span>
+      </span><span class="order-name">${index}${name}</span>
+      <small>${effect}</small><small class="range">${range}</small>`,
     plan,
     active,
     "tile",
@@ -135,9 +140,7 @@ function tile(t, plan, active, index = "") {
   );
 }
 
-// The orders the magistrate will hold once the selected measure is adopted,
-// greyed out. Once a measure is chosen, an arrow runs from it down to its place.
-// Tapping one of the others shows what it does.
+// Keep the roster available without pushing the forecast off the page.
 function lineup(s, offers, selected) {
   const col = offers.indexOf(selected) + 1,
     chip = (t, style = "", note = "", place = "") =>
@@ -147,12 +150,11 @@ function lineup(s, offers, selected) {
       const [cost, name, effect, range] = tiles[t];
       return `<li class="${style}"><button class="peek" aria-expanded="false" aria-controls="peek-${t}">${name}${note ? `<small>${note}</small>` : ""}</button><span class="peek-pop" id="peek-${t}" role="note" hidden><strong>${name}<span class="price">${icon("coins")} ${cost}</span></strong>${plain[t]}<small>${range}</small></span></li>`;
     };
-  return `<ul class="lineup" aria-label="Orders after this appointment">
-    <li class="lineup-label" aria-hidden="true" style="grid-column:1 / -1">Orders after adoption</li>
+  return `<details class="roster"><summary>Orders after adoption</summary><ul class="lineup" aria-label="Orders after this appointment">
     ${selected ? chip(selected, "new", "Adopted", ` style="grid-column:${col}"`) : ""}
     ${s.ready.map((t) => peek(t)).join("")}
     ${s.spent.map((t) => peek(t, "spent", "Spent")).join("")}
-  </ul>`;
+  </ul></details>`;
 }
 
 export function actionLabel(s, action) {
@@ -190,7 +192,12 @@ export function actionLabel(s, action) {
   ].join(" → ");
 }
 
-export function view(s, m, d) {
+export function view(
+  s,
+  m,
+  d,
+  layer = s.phase === "Threat" ? "calendar" : "county",
+) {
   const phase = s.phase;
   let title,
     prompt,
@@ -210,14 +217,18 @@ export function view(s, m, d) {
     controls = row(
       ...modes.map((name, j) =>
         pick(
-          option(
-            modeNames[j],
-            [
-              s.pool.length ? "1 official & 1 order" : "1 official & 2 cash",
-              "2 officials & 1 cash",
-              "Recall orders & gain 2 cash",
-            ][j],
-          ),
+          `<span class="illustration art-${j + 1}"></span>` +
+            option(
+              modeNames[j],
+              [
+                s.pool.length
+                  ? "Post 1 official and adopt 1 order"
+                  : "Post 1 official and gain 2 cash",
+                "Post 2 officials and gain 1 cash",
+                "Recall spent orders and gain 2 cash",
+              ][j],
+            ) +
+            `<span class="radio">${name === mode ? icon("check") : ""}</span>`,
           m.some((a) => a[0] === name) ? { mode: name } : null,
           name === mode,
           "mode",
@@ -276,8 +287,6 @@ export function view(s, m, d) {
             );
           }),
         );
-      const waiting = (ready, html) =>
-        ready ? html : `<div class="waiting" inert>${html}</div>`;
       const firstPlan = (t) => {
         const label = t + " " + nodeOf(first);
         if (!pool.some((a) => a[1] === label)) return null;
@@ -297,41 +306,47 @@ export function view(s, m, d) {
           ? { ...d, mode, second: label, posted2: true }
           : null;
       };
-      prompt = twice
-        ? !first
-          ? "Choose a township within one road of an official for the first appointment."
-          : !d.posted
-            ? "Choose the first appointment's post."
+      prompt = !first
+        ? "Choose an instruction for this period."
+        : twice
+          ? !d.posted
+            ? "Choose the first official’s post."
             : !second
-              ? "Choose a township within one road of an official for the second appointment."
-              : "Choose the second appointment's post."
-        : `Choose a township within two roads of an official, then its post${s.pool.length ? " and a measure" : ""}.`;
-      controls +=
-        caption(
-          "First appointment",
-          first ? town(nodeOf(first)) : "Select a township",
-        ) +
-        waiting(first, posts(first, null, firstPlan, d.posted ? first : null));
+              ? "Place a second official within one road of any official."
+              : "Choose the second official’s post."
+          : !d.posted
+            ? "Choose a post for your official."
+            : s.pool.length
+              ? "Adopt one measure to add to your orders."
+              : "The roster is empty. Take two cash instead.";
+      if (first) {
+        controls =
+          `<button class="change-mode text" data-plan="{}">${icon("undo-2")} ${modeNames[twice ? 1 : 0]} · Change instruction</button>` +
+          caption(twice ? "First post" : "Appointment", town(nodeOf(first))) +
+          posts(first, null, firstPlan, d.posted ? first : null);
+      } else {
+        controls += `<button data-cmd="map" class="map-prompt">${icon("pin")}<span>Select a township on the map<small>Within ${twice ? "one road" : "two roads"} of an official</small></span></button>`;
+      }
       if (twice) {
-        controls +=
-          caption(
-            "Second appointment",
-            second
-              ? town(nodeOf(second))
-              : first && d.posted
-                ? "Select a township"
-                : "After the first",
-          ) +
-          waiting(
-            second,
+        if (second) {
+          controls +=
+            caption("Second post", town(nodeOf(second))) +
             posts(
               second,
-              trackOf(first || "x"),
+              trackOf(first),
               secondPlan,
               d.posted2 ? second : null,
-            ),
+            );
+        }
+        if (first && d.posted && !second)
+          controls += `<button data-cmd="map" class="map-prompt">${icon("pin")} Select the second township</button>`;
+        if (first && d.posted)
+          controls += pick(
+            "Revise first appointment",
+            { mode },
+            false,
+            "revise",
           );
-        if (first) controls += pick("Revise first appointment", { mode });
         // Map: the first township until its post is chosen, then the second.
         if (!first || !d.posted) {
           const t = first ? trackOf(first) : firstTracks[0];
@@ -382,20 +397,16 @@ export function view(s, m, d) {
         const posted = first && d.posted;
         const selected =
           offers.length === 1 ? offers[0] : offers.find((o) => o === d.tile);
-        controls +=
-          caption("Adopt a measure") +
-          waiting(
-            posted,
+        if (posted) {
+          controls +=
+            caption(s.pool.length ? "Adopt a measure" : "Empty roster") +
             row(
               ...offers.map((o) =>
-                tile(
-                  o,
-                  posted ? { ...d, mode, first, tile: o } : null,
-                  o === selected,
-                ),
+                tile(o, { ...d, mode, first, tile: o }, o === selected),
               ),
-            ) + (s.pool.length ? lineup(s, offers, selected) : ""),
-          );
+            );
+          if (s.pool.length) controls += lineup(s, offers, selected);
+        }
         action = posted
           ? pool.find((a) => a[1] === first && a[2] === selected)
           : undefined;
@@ -415,11 +426,10 @@ export function view(s, m, d) {
       ...(h ? [...o.filter((x) => x !== h), "Hold " + h] : o),
       "Finish selection",
     ];
-    prompt =
-      "Select orders in dispatch order. Payment is due when you requisition them.";
+    prompt = "Pick orders in sequence. Press and hold to see their range.";
     controls =
       caption(
-        `${order.length} / ${capacity(s)} orders`,
+        `${order.length} / ${capacity(s)} ${capacity(s) === 1 ? "order" : "orders"}`,
         `${s.currency - cost} cash left`,
       ) +
       `<div class="tiles">${s.ready
@@ -528,70 +538,26 @@ export function view(s, m, d) {
       (s.held
         ? ` Then direct the evening dispatch, ${orderName(s.held)}.`
         : "");
+    controls = `<div class="schedule">${calendar
+      .map(
+        ([label, glyph]) =>
+          `<div>${icon(glyph)}<div><strong>${label}</strong><p>${townships.filter((_, i) => calendarEvent(i, s.turn)[0] === label).join(", ")}</p></div></div>`,
+      )
+      .join("")}</div>`;
     action = m[0];
     verb = "Advance the calendar";
   }
   // Aiming an order (once its target is set) and tax collection preview their
   // effect on the map, as appointments preview a new official.
   const after =
+    layer !== "inspector" &&
     (phase === "Tiles" || phase === "Held" || phase === "Threat") &&
     action &&
     action[0] !== "Spend tile"
       ? simulateAction(s, action)
       : null;
-  const grid = map((n) => {
-    const node = "N" + n,
-      count = s.presence[n],
-      protection = s.shield[n],
-      adding = appointed.filter((v) => v === node).length;
-    const [event, glyph] = calendarEvent(n, s.turn);
-    const tiers = s.threats[n];
-    const next = after ? after.threats[n] : tiers,
-      changed = next.join() !== tiers.join(),
-      guard = after && phase === "Tiles" ? after.shield[n] - protection : 0,
-      lost = after ? count - after.presence[n] : 0,
-      erupts =
-        phase === "Threat" &&
-        event === "Collection" &&
-        sum(tiers) - protection >= 2;
-    // Unrest as the map shows it: a word for one incident, boxes for several.
-    const levelOf = (list) =>
-      list.length > 1
-        ? [1, 2, 3]
-            .map((t) => {
-              const total = list.filter((value) => value === t).length;
-              return total
-                ? `<span class="incident">${t}${total > 1 ? "×" + total : ""}</span>`
-                : "";
-            })
-            .join("")
-        : ["Quiet", "Petition", "Riot", "Revolt"][list[0] || 0];
-    // While an order is aimed, a township it changes shows before → after.
-    const level = changed
-      ? `<span class="was">${levelOf(tiers)}</span> → <span class="now">${levelOf(next)}</span>`
-      : levelOf(tiers);
-    return {
-      body: `<span class="station">${icon(glyph)} ${townships[n]}</span>
-        <span class="unrest">${level}</span>
-        <span class="post">${icon("official")} ${count}${adding ? ` <span class="adding">+${adding}</span>` : ""}${lost ? ` <span class="adding">−${lost}</span>` : ""}${protection || guard ? ` · ${icon("shield")} ${protection}${guard ? ` <span class="adding">+${guard}</span>` : ""}` : ""}</span>`,
-      label: `${townships[n]}, ${event}, ${unrest(tiers)}${changed ? ` (after ${phase === "Threat" ? "collection" : "this order"}: ${unrest(next)})` : ""}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, protection ${protection}${guard ? `, +${guard} from this order` : ""}${erupts ? `, breaks through at collection: +1 disgrace${lost ? ", one official lost" : ""}` : ""}`,
-      active: at.includes(node),
-      plan: targets[node],
-      style: [
-        n === 4 ? "seat" : "",
-        erupts ? "erupts" : "",
-        tiers.length ? "troubled" : "",
-        count ? "staffed" : "",
-      ].join(" "),
-    };
-  });
   return {
-    board:
-      `<div class="map-heading"><div><p class="overline">Township map</p><h2>Sedgewater County</h2></div><span class="north" aria-label="North is up">↑<small>N</small></span></div>` +
-      grid +
-      `<div class="calendar"><strong>Tax calendar</strong><div>${calendar.map(([name, glyph]) => `<span>${icon(glyph)} ${name}</span>`).join("")}</div></div>
-      <div class="map-key">${icon("official")} Officials &nbsp;·&nbsp; ${icon("shield")} Protection <button class="text" data-cmd="towns">Township register ${icon("chevron-right")}</button></div>
-      <div class="map-key incident-key"><span class="incident">1</span> Petition &nbsp;·&nbsp; <span class="incident">2</span> Riot &nbsp;·&nbsp; <span class="incident">3</span> Revolt &nbsp;·&nbsp; the number is its strength</div>`,
+    board: countyBoard(s, layer, { after, appointed, at, targets }),
     title,
     prompt,
     action,
@@ -601,13 +567,53 @@ export function view(s, m, d) {
   };
 }
 
+// The last board stays available after the verdict, without any draft.
+export function countyBoard(
+  s,
+  layer,
+  { after, appointed = [], at = [], targets = {} } = {},
+) {
+  const inspecting = layer === "inspector";
+  // Collection stops as soon as the game ends. Only preview the eruptions
+  // the engine actually resolves, in the calendar's register order.
+  let marks = after && s.phase === "Threat" ? after.scars - s.scars : 0;
+  const grid = map((n) => {
+    const node = "N" + n;
+    const [event, glyph] = calendarEvent(n, s.turn);
+    const erupts =
+      !inspecting &&
+      marks > 0 &&
+      event === "Collection" &&
+      sum(s.threats[n]) - s.shield[n] >= 2;
+    if (erupts) marks--;
+    return {
+      ...facade({
+        n,
+        s,
+        event,
+        glyph,
+        layer,
+        erupts,
+        adding: appointed.filter((v) => v === node).length,
+        after,
+      }),
+      active: !inspecting && at.includes(node),
+      plan: inspecting ? null : targets[node],
+    };
+  });
+  return landscape(grid, layer);
+}
+
 export function townshipRegister(s) {
-  return townships
-    .map((name, n) => {
-      const event = calendarEvent(n, s.turn)[0];
-      return `<section class="entry"><h3>${name}</h3><p>${event} · ${unrest(s.threats[n])} (strength ${sum(s.threats[n])}). Officials posted: ${s.presence[n]}. Protection: ${s.shield[n]}.</p><small>Roads to ${edges[n].map((i) => townships[i]).join(", ")}.</small></section>`;
-    })
-    .join("");
+  return (
+    `${legend()}<p class="foot">${icon("official")} Officials · ${icon("wall")} Protection. The number beside each incident above is its strength. On the map, × counts repeated incidents.</p>` +
+    townships
+      .map((name, n) => {
+        const event = calendarEvent(n, s.turn)[0];
+        return `<section class="entry"><h3>${name}</h3><p>${event} · ${unrest(s.threats[n])} (strength ${sum(s.threats[n])}). Officials posted: ${s.presence[n]}. Protection: ${s.shield[n]}.</p><small>Roads to ${edges[n].map((i) => townships[i]).join(", ")}.</small></section>`;
+      })
+      .join("")
+  );
 }
 
 export function describe(s, a, n) {
@@ -633,6 +639,6 @@ export function describe(s, a, n) {
     Math.min(2, Math.floor(n.meter / 6)) > Math.min(2, Math.floor(s.meter / 6))
   )
     details.push("The court awards a commendation and a string of cash.");
-  details.push("Court scrutiny · " + tierGoal(n));
+  details.push("Imperial inspector · " + tierGoal(n));
   return { summary, details, danger: marks > 0 };
 }

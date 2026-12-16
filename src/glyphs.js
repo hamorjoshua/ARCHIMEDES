@@ -1,6 +1,13 @@
 // Lucide icons · see public/NOTICE.txt for the ISC and MIT licenses.
 export const glyphs = {
-  official: '<circle cx="12" cy="7" r="3"/><path d="M5 20v-3a7 7 0 0 1 14 0v3z"/>',
+  official:
+    '<path d="M6 9V7q0-5 6-5t6 5v2H6ZM6 8 1 7v2l5 1m12-2 5-1v2l-5 1M8 10a4 4 0 0 0 8 0M4 22v-3q0-3 4-3l4 4 4-4q4 0 4 3v3Z"/>',
+  calendar:
+    '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"/>',
+  map: '<path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zm7-3v15m6-12v15"/>',
+  pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  banner: '<path d="M5 22V3c6-3 8 3 16 0l-3 5 3 5c-8 3-10-3-16 0" />',
+  wall: '<path d="M3 5h4v4h3V5h4v4h3V5h4v15h-6v-4a3 3 0 0 0-6 0v4H3z"/>',
   "book-open":
     '<path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" />',
   menu: '<path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" />',
@@ -28,7 +35,7 @@ export const glyphs = {
   hourglass:
     '<path d="M5 22h14" /> <path d="M5 2h14" /> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />',
   coins:
-    '<path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" />',
+    '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="7.5" stroke-width="1"/><path d="M9.3 9.3h5.4v5.4H9.3z"/>',
   gauge: '<path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" />',
   "heart-crack":
     '<path d="M12.409 5.824c-.702.792-1.15 1.496-1.415 2.166l2.153 2.156a.5.5 0 0 1 0 .707l-2.293 2.293a.5.5 0 0 0 0 .707L12 15" /> <path d="M13.508 20.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5a5.5 5.5 0 0 1 9.591-3.677.6.6 0 0 0 .818.001A5.5 5.5 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5z" />',

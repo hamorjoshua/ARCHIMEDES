@@ -27,7 +27,7 @@ export function status(entries) {
   return entries
     .map(
       ([label, num, limit, glyph, danger, note]) =>
-        `<div class="metric ${danger ? "red" : ""}"><small>${icon(glyph)} ${label}</small><b>${num}${limit ? `<em> / ${limit}</em>` : ""}</b>${note ? `<span class="metric-note">${note}</span>` : ""}</div>`,
+        `<div class="metric ${danger ? "red" : ""}" ${note ? `title="${note}"` : ""}>${icon(glyph)}<div><small>${label}</small><b>${num}${limit ? `<em> / ${limit}</em>` : ""}</b></div></div>`,
     )
     .join("");
 }
@@ -37,10 +37,25 @@ export const ribbon = (items) =>
 export function board(content, cls = "") {
   return `<div class="scene ${cls}">${content}</div>`;
 }
+export const tour = [
+  [
+    "On foot",
+    "I walk every street. I’ll declare harmony when all nine towns are quiet.",
+  ],
+  [
+    "By palanquin",
+    "I pass behind silk curtains. I see only riots and open revolts.",
+  ],
+  [
+    "By river barge",
+    "From my barge, only the banners of open revolt catch my eye.",
+  ],
+  ["At court", "Your memorials tell me all I need to know. I declare harmony."],
+];
 export const tierGoal = (s) =>
   [
-    "All unrest",
-    "Riots and open revolt",
-    "Open revolt alone",
+    "Sees all unrest",
+    "Overlooks petitions",
+    "Sees only open revolt",
     "Harmony declared",
   ][Math.min(3, Math.floor(s.meter / 6))];

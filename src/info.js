@@ -1,5 +1,6 @@
 export const id = 2,
   name = "County Register",
   title = name,
-  accent = "#883f30",
-  goal = "Obtain a declaration of harmony within ten periods.";
+  accent = "#9b3323",
+  goal =
+    "Persuade the imperial inspector to declare harmony within ten periods.";

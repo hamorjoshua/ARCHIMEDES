@@ -2,9 +2,11 @@ import "./style.css";
 import "./game.css";
 import { name as title, goal } from "./info.js";
 import { initRun, legalActions, simulateAction } from "./engine.js";
-import { icon, esc, status, tierGoal } from "./pieces.js";
+import { observed } from "./facades.js";
+import { icon, esc, status, tierGoal, tour } from "./pieces.js";
 import {
   view,
+  countyBoard,
   guide,
   actionLabel,
   townshipRegister,
@@ -17,7 +19,9 @@ import { HELD_RANGE_FROM } from "./rules.js";
 
 const $ = (selector) => document.querySelector(selector);
 const key = "tactile-uncoverer-save-v1";
-let state,
+let layer,
+  previousLayer,
+  state,
   moves,
   draft = {},
   next,
@@ -57,7 +61,9 @@ const modal = $("dialog");
 const nav = (cmd, glyph, label) =>
   `<button data-cmd="${cmd}" aria-label="${label}">${icon(glyph)}<span>${label}</span></button>`;
 $("header").innerHTML =
-  `<div class="brand"><img src="./icon-192.png" width="46" height="46" alt=""><div><p class="overline">Office of the magistrate</p><h1>${title}</h1></div></div><nav>${nav("guide", "book-open", "How to play")}${nav("menu", "menu", "Menu")}</nav>`;
+  `<div class="brand"><img src="./icon-192.png" width="46" height="46" alt=""><h1>${title}</h1></div>
+  <section id="stats" aria-label="Term of office"></section>
+  <nav>${nav("guide", "book-open", "Guide")}${nav("menu", "menu", "Menu")}</nav>`;
 $("#close").innerHTML = icon("x");
 function show(label, body) {
   $("#heading").textContent = label;
@@ -80,18 +86,80 @@ function memorialEntry(entry) {
   return `<article class="memorial"><div><p class="overline">Memorial to court · Period ${entry.turn}</p><h3>${esc(entry.subject)}</h3><p>Assessment entered at ${entry.assessment}.</p></div><span class="stamp">+${entry.gain}</span></article>`;
 }
 
-function renderRegistry() {
-  const seals = Array.from(
-    { length: 18 },
-    (_, i) => `<i class="${i < state.meter ? "inked" : ""}"></i>`,
-  ).join("");
-  $("#registry").innerHTML =
-    `<section class="registry" aria-label="Court assessment">
-    <div class="registry-head"><div><p class="overline">Court scrutiny</p><h2>${tierGoal(state)}</h2></div>
-    <div class="seal-track" aria-label="${state.meter} assessment marks">${seals}</div></div>
-    <button class="text" data-cmd="memorials">${icon("scroll-text")} Memorials to court (${memorials.length}) ${icon("chevron-right")}</button>
-    ${memorials.length ? memorialEntry(memorials[0]) : ""}</section>`;
+function inspector() {
+  const [, quote] = tour[Math.min(3, Math.floor(state.meter / 6))];
+  return `<section class="registry" aria-label="Inspector’s tour">
+    <span class="illustration art-0"></span>
+    <div><p class="overline">Imperial inspector</p>
+    <p class="quote">“${quote}”</p>
+    <button class="text" data-cmd="memorials">${icon("scroll-text")} Memorials (${memorials.length}) ${icon("chevron-right")}</button></div>
+    </section>`;
 }
+
+function tally() {
+  const tiers = state.threats.flat();
+  const seen = observed(tiers, state.meter).length;
+  return `<div class="tally"><div><b>${seen}</b> Visible</div><div><b>${tiers.length - seen}</b> Concealed</div></div>`;
+}
+
+function verdict() {
+  const won = state.result === "Victory";
+  const inspecting = layer === "inspector";
+  return `<div class="planTop final">
+    <p class="overline">${won ? "Victory" : "Defeat"} · Period ${state.turn}</p>
+    <h2 tabindex="-1">${won ? "Declaration of harmony" : "End of commission"}</h2>
+    <span class="illustration art-${won ? "1" : "0"}"></span>
+    <p>${ending(state)}</p>
+    ${tally()}
+    <button class="text" data-view="${inspecting ? "county" : "inspector"}">${icon("eye")} ${inspecting ? "See the real county" : "See what the inspector saw"}</button>
+    <button class="primary" data-cmd="new">Take office again ${icon("rotate-ccw")}</button>
+    <button class="text" data-cmd="review">Office journal</button>
+    </div>`;
+}
+
+function inspection() {
+  return `<div class="planTop"><p class="overline">Assessment · ${state.meter}</p>
+    <h2>Inspector’s view</h2>
+    <p class="prompt">${goal}</p></div>
+    ${tally()}
+    <p>Hidden incidents still grow and can erupt at collection. This view shows the county before your planned move.</p>
+    <ol class="levels">${tour
+      .map(
+        ([label], i) =>
+          `<li class="${Math.floor(state.meter / 6) === i ? "current" : ""}"><span>${["0–5", "6–11", "12–17", "18+"][i]}</span><div>${label}<small>${tierGoal({ meter: i * 6 })}</small></div></li>`,
+      )
+      .join("")}</ol>
+    <button class="primary" data-view="${previousLayer}">${icon("undo-2")} Return to plan</button>`;
+}
+
+const phases = {
+  Growth: "I",
+  Select: "II",
+  Tiles: "III",
+  Threat: "IV",
+  Held: "V",
+};
+function planner(p, result, caution) {
+  const choosingTown =
+    !next && (state.phase === "Tiles" || state.phase === "Held");
+  return `<div class="planTop">
+    <p class="overline">Phase ${phases[state.phase]}</p>
+    <h2>${p.title}</h2>
+    <p class="prompt">${p.prompt}</p></div>
+    <div class="controls">${p.controls}</div>
+    <div class="dock ${caution ? "caution" : ""}">
+    ${report ? `<button class="outlook" data-cmd="preview" aria-label="Forecast. ${esc(report.summary)}">${icon(caution ? "triangle-alert" : "eye")}<span>${result ? `<b>${result} · </b>` : ""}${esc(report.summary)}</span>${icon("chevron-right")}</button>` : ""}
+    ${
+      next
+        ? `<button class="primary" id="commit" data-cmd="commit">${p.verb} ${icon("arrow-right")}</button>`
+        : choosingTown
+          ? `<button class="map-prompt" data-cmd="map">${icon("pin")}${p.missing}</button>`
+          : ""
+    }
+    ${draft.order?.length || draft.cell ? `<button class="text reset" data-cmd="clear">${icon("undo-2")} Reset plan</button>` : ""}
+    </div>`;
+}
+
 function render() {
   const focused = document.activeElement;
   const focusIdx = [...document.querySelectorAll("main button")].indexOf(
@@ -99,59 +167,40 @@ function render() {
   );
   const keyboard = focused?.matches(":focus-visible");
   $("#stats").innerHTML = status(stats(state));
-  $("#goal").textContent =
-    state.turn === 1 && state.phase === "Growth" && !state.result
-      ? guide[0][1]
-      : goal;
-  renderRegistry();
   $("#storage").textContent = saved
     ? ""
     : "Device storage unavailable. Keep this page open to continue.";
   const done = state.result;
   const game = $("#game");
-  if (done) {
-    plan = next = report = null;
-    game.className = "complete";
-    game.innerHTML = `<section class="final"><div class="scene"><span class="result-mark">${icon(done === "Victory" ? "check" : "x")}</span></div><h2 tabindex="-1">${done === "Victory" ? "Declaration of harmony" : "End of commission"}</h2><p>${ending(state)}</p>
-     <button class="primary" data-cmd="new">Take office again ${icon("rotate-ccw")}</button>
-     <button class="text" data-cmd="review">Office journal</button></section>`;
-    $("#spoken").textContent = done + " " + ending(state);
-    return;
-  }
-  const p = view(state, moves, draft);
+  const p = done
+    ? { board: countyBoard(state, layer) }
+    : view(state, moves, draft, layer);
   plan = p.action;
   next = plan ? simulateAction(state, plan) : null;
   report = next ? describe(state, plan, next) : null;
-  const ready = !!next;
   const result = next?.result;
   const caution =
     result === "Defeat" || (result !== "Victory" && report?.danger);
-  game.className = "";
+  const inspecting = layer === "inspector";
   game.innerHTML = `<section class="table" aria-label="County map and tax calendar">${p.board}</section>
- <section class="planner" aria-label="Plan an instruction">
- <div class="planTop"><div class="headline"><h2>${p.title}</h2>${Object.keys(draft).length ? `<button class="text" data-cmd="clear">${icon("undo-2")} Reset plan</button>` : ""}</div>
- <p class="prompt">${p.prompt}</p></div>
- <div class="controls">${p.controls || ""}</div>
- <div class="dock ${caution ? "caution" : ""}">
- ${report ? `<button class="outlook" data-cmd="preview" aria-label="Forecast. ${esc(report.summary)}">${icon(caution ? "triangle-alert" : "eye")}<span>${result ? `<b>${result} · </b>` : ""}${esc(report.summary)}</span>${icon("chevron-right")}</button>` : ""}
- <button class="primary" id="commit" data-cmd="commit" ${ready ? "" : "disabled"}>${ready ? p.verb : p.missing || "Choose an instruction"} ${icon(ready ? "arrow-right" : "lock-keyhole")}</button>
- ${!ready && p.board.includes("data-plan=") ? '<button class="map-jump text" data-cmd="map">Find a township on the map ↑</button>' : ""}</div></section>`;
-  if (records.length) {
-    const last = document.createElement("button");
-    last.className = "recap";
-    last.dataset.cmd = "review";
-    last.innerHTML =
-      icon("history") + " Last entry · " + esc(records[0].summary);
-    game.append(last);
-  }
-  $("#spoken").textContent = [
-    p.title,
-    $(".prompt").textContent,
-    result,
-    report?.summary,
-  ]
-    .filter(Boolean)
-    .join(". ");
+    <section class="planner" aria-label="${done ? "Verdict" : inspecting ? "Inspection report" : "Plan an instruction"}">
+      <div class="content">${done ? verdict() : inspecting ? inspection() : planner(p, result, caution)}</div>
+      ${inspector()}
+      ${!done && records.length ? `<button class="recap" data-cmd="review">${icon("history")} Last entry · ${esc(records[0].summary)}</button>` : ""}
+    </section>`;
+  $("#spoken").textContent = done
+    ? done + " " + ending(state)
+    : inspecting
+      ? "Inspector’s view. " + $(".tally").textContent
+      : [
+          layer === "calendar" ? "Tax calendar" : "County map",
+          p.title,
+          $(".prompt").textContent,
+          result,
+          report?.summary,
+        ]
+          .filter(Boolean)
+          .join(". ");
   if (keyboard && focusIdx >= 0 && focused.id !== "commit") {
     const byLabel = focused.getAttribute("aria-label");
     const all = [...document.querySelectorAll("main button")];
@@ -166,6 +215,7 @@ function render() {
 }
 function refresh() {
   draft = {};
+  layer = !state.result && state.phase === "Threat" ? "calendar" : "county";
   moves = legalActions(state);
   render();
 }
@@ -193,7 +243,7 @@ function commit() {
     if (b.textContent !== changes[i])
       b.closest(".metric").classList.add("changed");
   });
-  if (state.result) $("#game h2").focus({ preventScroll: true });
+  if (state.result) $(".final h2").focus({ preventScroll: true });
 }
 function restart() {
   modal.close();
@@ -225,7 +275,14 @@ const commands = {
   map() {
     const target = document.querySelector(".node[data-plan]");
     target?.focus({ preventScroll: true });
-    document.querySelector(".map").scrollIntoView({ block: "center" });
+    const map = document.querySelector(".map");
+    map.scrollIntoView({ block: "nearest" });
+    map.classList.add("highlight");
+    map.addEventListener(
+      "animationend",
+      () => map.classList.remove("highlight"),
+      { once: true },
+    );
   },
   towns() {
     show("Township register", townshipRegister(state));
@@ -241,7 +298,7 @@ const commands = {
   menu() {
     show(
       title,
-      `<div class="menu">${nav("guide", "book-open", "How to play") + nav("rules", "scroll-text", "Full rules") + nav("review", "history", "Office journal") + nav("memorials", "scroll-text", "Memorials to court") + nav("inspect", "scan", "Inspect saved position") + nav("restart", "rotate-ccw", "Begin a new term")}</div><p class="foot">${saved ? "Moves save automatically on this device." : "Storage unavailable."}</p>`,
+      `<div class="menu">${nav("guide", "book-open", "How to play") + nav("rules", "scroll-text", "Full rules") + nav("review", "history", "Office journal") + nav("towns", "map", "Township register") + nav("memorials", "scroll-text", "Memorials to court") + nav("inspect", "scan", "Inspect saved position") + nav("restart", "rotate-ccw", "Begin a new term")}</div><p class="foot">${saved ? "Moves save automatically on this device." : "Storage unavailable."}</p>`,
     );
   },
   review() {
@@ -320,7 +377,12 @@ function togglePeek(b) {
   }
 }
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closePeeks();
+  if (e.key !== "Escape") return;
+  closePeeks();
+  if ($(".map-key[open]")) {
+    $(".map-key").open = false;
+    $(".map-key summary").focus();
+  }
 });
 
 // Morning orders: press and hold an order card to see on the map which
@@ -411,13 +473,32 @@ document.addEventListener(
   true,
 );
 document.addEventListener("click", (e) => {
+  if (!e.target.closest(".map-key summary"))
+    $(".map-key")?.removeAttribute("open");
   const b = e.target.closest("button");
   if (!b?.classList.contains("peek")) closePeeks();
   if (!b || b.disabled) return;
   if (b.classList.contains("peek")) togglePeek(b);
-  else if (b.dataset.plan) {
+  else if (b.dataset.view) {
+    if (b.dataset.view === "inspector" && layer !== "inspector")
+      previousLayer = layer;
+    layer = b.dataset.view;
+    render();
+    document
+      .querySelector(".views [aria-pressed=true]")
+      .focus({ preventScroll: true });
+    if (b.closest(".planner") || matchMedia("(min-width: 881px)").matches)
+      window.scrollTo(0, 0);
+  } else if (b.dataset.plan) {
     draft = JSON.parse(b.dataset.plan);
     render();
+    // On a phone the next choice may be below the map. Keep the town visible
+    // when possible, and bring the next control just inside the viewport.
+    if (b.matches(".node, .choice") && !b.closest(".tiles")) {
+      const target = $("#commit") || $(".controls > :last-child");
+      if (target?.getBoundingClientRect().bottom > innerHeight)
+        target.scrollIntoView({ block: "nearest" });
+    }
   } else if (b.dataset.cmd) commands[b.dataset.cmd]();
 });
 refresh();
