@@ -1,7 +1,7 @@
 {
   "name": "02 · County Register",
   "short_name": "County Register",
-  "description": "Govern Sedgewater County for ten periods and report to the imperial court.",
+  "description": "Secure Certification for Sedgewater County in The Atlas of Perfect Harmony within ten periods.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
