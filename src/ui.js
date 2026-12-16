@@ -2,7 +2,7 @@ import "./style.css";
 import "./game.css";
 import { name as title, goal } from "./info.js";
 import { initRun, legalActions, simulateAction } from "./engine.js";
-import { icon, esc, status, tierGoal } from "./pieces.js";
+import { icon, esc, status, inspector } from "./pieces.js";
 import {
   view,
   guide,
@@ -87,7 +87,7 @@ function renderRegistry() {
   ).join("");
   $("#registry").innerHTML =
     `<section class="registry" aria-label="Court assessment">
-    <div class="registry-head"><div><p class="overline">Court scrutiny</p><h2>${tierGoal(state)}</h2></div>
+    <div class="registry-head"><div><p class="overline">The inspector’s tour</p><h2>${inspector(state)[0]}</h2><p class="registry-note">${inspector(state)[1]}</p></div>
     <div class="seal-track" aria-label="${state.meter} assessment marks">${seals}</div></div>
     <button class="text" data-cmd="memorials">${icon("scroll-text")} Memorials to court (${memorials.length}) ${icon("chevron-right")}</button>
     ${memorials.length ? memorialEntry(memorials[0]) : ""}</section>`;

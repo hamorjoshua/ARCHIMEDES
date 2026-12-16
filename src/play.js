@@ -15,7 +15,7 @@ import { simulateAction } from "./engine.js";
 export const guide = [
   [
     "Take office",
-    "You are appointed magistrate of Sedgewater County for ten periods. Your officials collect the tax. The court judges your conduct by the memorials you send.",
+    "You are appointed magistrate of Sedgewater County for ten periods, while the imperial inspector tours the province. He judges the county by what he is shown and what your memorials claim. Your officials collect the tax and keep the facades standing.",
   ],
   [
     "Appoint officials",
@@ -35,7 +35,7 @@ export const guide = [
   ],
   [
     "Report to court",
-    "Putting down a riot earns one assessment mark, a revolt two. Some orders earn marks merely by being issued. At 6 the court overlooks petitions, at 12 it overlooks riots as well, and at 18 it declares harmony. Five marks against you or the loss of your last official ends your appointment.",
+    "Putting down a riot earns one assessment mark, a revolt two. Some orders earn marks merely by being issued. The better your memorials read, the less the inspector looks: at 6 he overlooks petitions, at 12 riots as well, and at 18 he declares harmony without leaving court. Five marks against you or the loss of your last official ends your appointment.",
   ],
 ];
 const tiles = {
@@ -585,8 +585,15 @@ export function view(s, m, d) {
         : figures(count - lost, "") +
           figures(lost, "lose") +
           figures(adding, "adding");
+    // What the facade cannot hide rises above its roof: smoke from a riot,
+    // the banner of a revolt.
+    const worst = Math.max(0, ...tiers),
+      behind =
+        worst >= 2
+          ? `<span class="behind ${worst === 3 ? "banner" : "smoke"}" aria-hidden="true">${worst === 3 ? icon("revolt") : ""}</span>`
+          : "";
     return {
-      body: `<span class="station">${icon(glyph)} ${townships[n]}</span>
+      body: `${behind}<span class="station">${icon(glyph)} ${townships[n]}</span>
         <span class="unrest">${level}</span>
         <span class="post">${count + adding ? `<span class="staff">${staff}</span>` : `<span class="vacant">No official</span>`}${lost ? ` <span class="adding">−${lost}</span>` : ""}${protection || guard ? ` <span class="guard">${icon("wall")}${protection}${guard ? ` <span class="adding">+${guard}</span>` : ""}</span>` : ""}</span>`,
       label: `${townships[n]}, ${event}, ${unrest(tiers)}${changed ? ` (after ${phase === "Threat" ? "collection" : "this order"}: ${unrest(next)})` : ""}, strength ${sum(tiers)}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, protection ${protection}${guard ? `, +${guard} from this order` : ""}${erupts ? `, breaks through at collection: +1 disgrace${lost ? ", one official lost" : ""}` : ""}`,
@@ -602,11 +609,11 @@ export function view(s, m, d) {
   });
   return {
     board:
-      `<div class="map-heading"><div><p class="overline">Township map</p><h2>Sedgewater County</h2></div><span class="north" aria-label="North is up">↑<small>N</small></span></div>` +
+      `<div class="map-heading"><div><p class="overline">The county as shown to the inspector</p><h2>Sedgewater County</h2></div><span class="north" aria-label="North is up">↑<small>N</small></span></div>` +
       grid +
       `<div class="calendar"><strong>Tax calendar</strong><div>${calendar.map(([name, glyph]) => `<span>${icon(glyph)} ${name}</span>`).join("")}</div></div>
       <div class="map-key">${icon("official")} Official &nbsp;·&nbsp; ${icon("wall")} Protection <button class="text" data-cmd="towns">Township register ${icon("chevron-right")}</button></div>
-      <div class="map-key incident-key">${incident(1)} Petition <b>1</b> &nbsp;·&nbsp; ${incident(2)} Riot <b>2</b> &nbsp;·&nbsp; ${incident(3)} Revolt <b>3</b> &nbsp;·&nbsp; strength</div>`,
+      <div class="map-key incident-key">Behind the painted fronts: &nbsp;${incident(1)} Petition <b>1</b> &nbsp;·&nbsp; ${incident(2)} Riot <b>2</b> &nbsp;·&nbsp; ${incident(3)} Revolt <b>3</b> &nbsp;·&nbsp; strength</div>`,
     title,
     prompt,
     action,
@@ -648,6 +655,6 @@ export function describe(s, a, n) {
     Math.min(2, Math.floor(n.meter / 6)) > Math.min(2, Math.floor(s.meter / 6))
   )
     details.push("The court awards a commendation and a string of cash.");
-  details.push("Court scrutiny · " + tierGoal(n));
+  details.push("The inspector · " + tierGoal(n));
   return { summary, details, danger: marks > 0 };
 }

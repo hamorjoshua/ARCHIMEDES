@@ -37,10 +37,32 @@ export const ribbon = (items) =>
 export function board(content, cls = "") {
   return `<div class="scene ${cls}">${content}</div>`;
 }
+// How closely the imperial inspector looks depends on how well your
+// memorials read: the better the reports, the less of the county he sees.
+const tier = (s) => Math.min(3, Math.floor(s.meter / 6));
 export const tierGoal = (s) =>
   [
-    "All unrest",
-    "Riots and open revolt",
-    "Open revolt alone",
+    "Sees all unrest",
+    "Overlooks petitions",
+    "Sees only revolt",
     "Harmony declared",
-  ][Math.min(3, Math.floor(s.meter / 6))];
+  ][tier(s)];
+export const inspector = (s) =>
+  [
+    [
+      "He walks every street",
+      "Every township must look quiet when he passes.",
+    ],
+    [
+      "He rides by in a palanquin",
+      "Petitions go unseen behind the curtains. Riots and revolts do not.",
+    ],
+    [
+      "He watches from the river barge",
+      "From the water only an open revolt can be seen.",
+    ],
+    [
+      "He stays at court and reads your memorials",
+      "Harmony is declared, whatever stands behind the facades.",
+    ],
+  ][tier(s)];

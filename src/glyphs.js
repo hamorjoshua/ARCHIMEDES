@@ -3,7 +3,7 @@
 export const glyphs = {
   // A magistrate's official in a winged cap and robe.
   official:
-    '<path d="M4 6.5h16" /> <path d="M9 7V4.5a3 3 0 0 1 6 0V7" /> <circle cx="12" cy="10.5" r="2.5" /> <path d="M5.5 21 7 16.5a5 5 0 0 1 10 0l1.5 4.5z" /> <path d="M12 15.5v5.5" />',
+    '<path d="M3.5 6.5h17v1h-17z" /> <path d="M9 7V4.5a3 3 0 0 1 6 0V7" /> <circle cx="12" cy="10.5" r="2.6" /> <path d="M5.5 21 7 16.5a5 5 0 0 1 10 0l1.5 4.5z" />',
   // A rolled petition with a hanging tassel.
   petition:
     '<path d="M6 4h12" /> <path d="M7 4v13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V4" /> <path d="M10 8h4" /> <path d="M10 11h4" /> <path d="M10 14h2" /> <path d="M12 19v3" />',
@@ -42,7 +42,7 @@ export const glyphs = {
     '<path d="M5 22h14" /> <path d="M5 2h14" /> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />',
   // A string of square-holed cash coins.
   coins:
-    '<circle cx="12" cy="9" r="6" /> <rect x="10" y="7" width="4" height="4" /> <path d="M12 15v2" /> <path d="M8.5 19.5a3.5 2 0 0 0 7 0 3.5 2 0 0 0-7 0" />',
+    '<circle cx="12" cy="12" r="9" /> <circle cx="12" cy="12" r="6.5" /> <rect x="10" y="10" width="4" height="4" />',
   gauge: '<path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" />',
   "heart-crack":
     '<path d="M12.409 5.824c-.702.792-1.15 1.496-1.415 2.166l2.153 2.156a.5.5 0 0 1 0 .707l-2.293 2.293a.5.5 0 0 0 0 .707L12 15" /> <path d="M13.508 20.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5a5.5 5.5 0 0 1 9.591-3.677.6.6 0 0 0 .818.001A5.5 5.5 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5z" />',

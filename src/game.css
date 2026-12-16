@@ -38,7 +38,7 @@
 .map {
   position: relative;
   container-type: inline-size;
-  height: clamp(218px, 59vw, 390px);
+  height: clamp(244px, 68vw, 390px);
 }
 .map > svg {
   position: absolute;
@@ -131,15 +131,19 @@
   align-items: center;
 }
 .figures .icon {
-  width: 1.35em;
-  height: 1.35em;
-  margin: 0 -0.12em;
+  width: 1.75em;
+  height: 1.75em;
+  margin: 0 -0.2em;
   color: #263b35;
-  stroke-width: 1.8;
+  fill: #263b35;
+  stroke-width: 1.4;
+}
+.figures .icon path:nth-child(2) {
+  fill: none;
 }
 .figures.adding .icon {
   color: var(--accent);
-  stroke-dasharray: 2.5 1.5;
+  fill: #f1d6c4;
 }
 .figures.lose .icon {
   color: #9b9585;
@@ -585,11 +589,14 @@
   font-weight: 730;
 }
 
-/* Tax collection preview: a township where unrest will break through. */
+/* Tax collection preview: unrest will tear through this facade. */
 .node.erupts {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-  background: #f8e1d8f5;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'%3E%3Cpath d='M58 0L50 14L61 22L47 35L57 44L49 60' fill='none' stroke='%237c1f1a' stroke-width='2.2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")
+      center / 100% 100% no-repeat,
+    #f8e1d8f5;
 }
 .incident-key {
   padding-top: 0;
@@ -599,4 +606,76 @@
 .incident-key .incident {
   font-size: 11px;
   padding-block: 1px;
+}
+
+/* Potemkin facades. Each township is a painted front propped on timber
+   braces; what is really there shows through a gap in the boards. */
+.node::after {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 100%;
+  height: clamp(5px, 1.6cqw, 9px);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M4 0L0 10M14 0L22 10M86 0L78 10M96 0L100 10' stroke='%235a4630' stroke-width='3.2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.node.troubled .unrest {
+  margin: 3px 6% 1px;
+  padding: 2px 6px;
+  align-self: stretch;
+  border-radius: 1px;
+  color: #f6e8cf;
+  background: repeating-linear-gradient(
+      90deg,
+      #00000000 0 11px,
+      #00000033 11px 12px
+    ),
+    #3a2e24;
+  box-shadow: inset 0 1px 2px #000a;
+}
+.node.troubled .unrest .was {
+  color: #c9b89c;
+}
+.node.troubled .unrest .now {
+  color: #ffd9a0;
+}
+.behind {
+  position: absolute;
+  bottom: calc(100% + clamp(4px, 2.2cqw, 12px));
+  right: 18%;
+  z-index: 1;
+  width: clamp(12px, 4.2cqw, 24px);
+  height: clamp(12px, 4.2cqw, 24px);
+  pointer-events: none;
+}
+.behind.smoke {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23514840' opacity='.8'%3E%3Ccircle cx='9' cy='19' r='4.5'/%3E%3Ccircle cx='14' cy='13' r='4'/%3E%3Ccircle cx='10' cy='7' r='3.2'/%3E%3Ccircle cx='15' cy='3' r='2.4'/%3E%3C/g%3E%3C/svg%3E")
+    center / contain no-repeat;
+  animation: drift 3.5s ease-in-out infinite alternate;
+}
+.behind.banner .icon {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  color: #7c1f1a;
+  fill: #b8342aa8;
+  stroke-width: 2;
+}
+@keyframes drift {
+  to {
+    translate: 2px -2px;
+    opacity: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .behind.smoke {
+    animation: none;
+  }
+}
+.registry-note {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
 }
