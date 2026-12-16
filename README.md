@@ -17,3 +17,7 @@ Draft offers use roster order. The second growth placement can use the first as 
 ## Balance measurement
 
 Run `npm run balance` for one deterministic beam search per objective with and without evening orders. Each JSON line contains the search settings and a winning action sequence when one is found. The [Phase 2 balance report](docs/phase-2-balance.md) gives the full comparison, replay instructions and limitations.
+
+## Theme
+
+The [Potemkin facades design](docs/potemkin-facades.md) sets out the visual theme: townships as painted fronts kept up for an imperial inspector, with the real unrest showing behind them.
