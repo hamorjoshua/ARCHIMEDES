@@ -3,14 +3,22 @@ import "./game.css";
 import "./atlas.css";
 import { name as title, goal } from "./info.js";
 import { initRun, legalActions, simulateAction } from "./engine.js";
-import { atlasKey, observed, standard, standards, painting } from "./atlas.js";
+import {
+  atlasKey,
+  meritDefinition,
+  observed,
+  standard,
+  standards,
+  painting,
+} from "./atlas.js";
+import { commission, instruction, memorialEntry } from "./court.js";
 import { icon, esc, status } from "./pieces.js";
 import {
   view,
   countyBoard,
   guide,
   actionLabel,
-  memorialText,
+  makeMemorial,
   townshipRegister,
   describe,
   stats,
@@ -52,7 +60,9 @@ try {
           typeof entry.subject === "string" &&
           Number.isInteger(entry.turn) &&
           Number.isInteger(entry.gain) &&
-          Number.isInteger(entry.assessment),
+          Number.isInteger(entry.assessment) &&
+          entry.gain > 0 &&
+          entry.assessment >= entry.gain,
       );
   }
 } catch {
@@ -84,44 +94,32 @@ function save() {
 }
 const details = (r) =>
   `<p class="intro">${esc(r.summary)}</p>${r.details.map((d) => `<p class="event">${esc(d)}</p>`).join("")}`;
-function memorialEntry(entry) {
-  const { title, report, route } = memorialText(entry.subject);
-  return `<article class="memorial"><div>
-    <p class="overline">Memorial to court · Period ${entry.turn}</p>
-    <h3>${esc(title)}</h3>
-    ${report ? `<p class="quote">“${esc(report)}”</p>` : ""}
-    <p>${route ? esc(route) + " · " : ""}${entry.assessment} Merit on record</p>
-    </div><span class="stamp">+${entry.gain}</span></article>`;
-}
-
 function registry() {
-  const quote =
-    state.result === "Victory"
-      ? "The people are content. The roads are safe. The fields are tended. Harmony prevails throughout the county."
-      : standard(state)[2];
-  return `<section class="registry" aria-label="Court correspondence">
+  const archive = `<button class="text" data-cmd="memorials">${icon("scroll-text")} Memorials (${memorials.length}) ${icon("chevron-right")}</button>`;
+  if (state.result || layer === "atlas")
+    return `<div class="archive-link">${archive}</div>`;
+  return `<section class="registry" aria-label="Merit and memorials">
     <span class="illustration art-0"></span>
-    <div><p class="overline">Imperial Secretariat</p>
-    <p class="quote">“${quote}”</p>
-    <button class="text" data-cmd="memorials">${icon("scroll-text")} Memorials (${memorials.length}) ${icon("chevron-right")}</button></div>
+    <div><p class="overline">Office handbook · Merit</p>
+    <p class="quote">${meritDefinition}</p>
+    ${archive}</div>
     </section>`;
 }
 
 function tally() {
   const tiers = state.threats.flat();
   const seen = observed(tiers, state.meter).length;
-  return `<div class="tally"><div><b>${seen}</b> In the Atlas</div><div><b>${tiers.length - seen}</b> Omitted</div></div>`;
+  return `<div class="tally"><div><b>${tiers.length}</b> Incidents in County</div><div><b>${seen}</b> In the Atlas</div></div>`;
 }
 
 function verdict() {
   const won = state.result === "Victory";
   const inAtlas = layer === "atlas";
   return `<div class="planTop final">
-    <p class="overline">${won ? "Victory" : "Defeat"} · Period ${state.turn}</p>
+    <p class="overline">${won ? "Imperial Secretariat" : `Defeat · Period ${state.turn}`}</p>
     <h2 tabindex="-1">${won ? "Certification" : "End of commission"}</h2>
     <span class="illustration art-${won ? "1" : "0"}"></span>
-    <p>${ending(state)}</p>
-    ${tally()}
+    <p class="ruling">${ending(state)}</p>
     <button class="text" data-view="${inAtlas ? "county" : "atlas"}">${icon("eye")} ${inAtlas ? "See the County" : "Open the Atlas"}</button>
     <button class="primary" data-cmd="new">Take office again ${icon("rotate-ccw")}</button>
     <button class="text" data-cmd="review">Office journal</button>
@@ -132,17 +130,18 @@ function atlasEntry() {
   return `<div class="planTop">
     <p class="overline">The Great Pacification</p>
     <h2>The Atlas of Perfect Harmony</h2>
-    <p class="prompt">The Emperor has proclaimed peace throughout the realm. Your painting must bear witness to it.</p></div>
+    </div>
+    ${instruction(standard(state))}
     ${atlasKey(state)}
     ${tally()}
-    <p>Certification requires a peaceful painting. Quiet the County or earn enough Merit for the court to omit the unrest.</p>
-    <ol class="levels" aria-label="Merit required for each instruction">${standards
+    <p class="merit-note">${meritDefinition}</p>
+    <ol class="levels" aria-label="Merit and its effect on the Atlas">${standards
       .map(
         (row) =>
-          `<li${standard(state) === row ? ' class="current" aria-current="true"' : ""}><span>${row[0]} Merit</span>${row[1]}</li>`,
+          `<li${standard(state) === row ? ' class="current" aria-current="true"' : ""}><span>${row.range} Merit</span><div>${row.name}<small>${row.effect}</small></div></li>`,
       )
       .join("")}</ol>
-    <p class="foot">The painting reflects your last confirmed move. Omitted unrest can still cause an Outbreak in the County.</p>
+    <p class="foot">The Atlas reflects your last confirmed move. You earn Certification when a check finds no unrest in the painting. Unrest in the County can still cause an Outbreak.</p>
     <button class="primary" data-view="${previousLayer}">${icon("undo-2")} Return to plan</button>`;
 }
 
@@ -198,9 +197,24 @@ function render() {
   const caution =
     result === "Defeat" || (result !== "Victory" && report?.danger);
   const inAtlas = layer === "atlas";
+  const opening = state.phase === "Growth" && state.turn === 1 && !done;
+  const award = records[0]?.memorial;
+  // Move the letter out of the way once the player starts aiming a new
+  // order. The Secretariat's certificate always closes the correspondence.
+  const notice =
+    inAtlas || draft.cell || draft.first
+      ? ""
+      : award
+        ? memorialEntry(award)
+        : opening
+          ? commission
+          : "";
+  const page =
+    notice +
+    (done ? verdict() : inAtlas ? atlasEntry() : planner(p, result, caution));
   game.innerHTML = `<section class="table" aria-label="${inAtlas ? "The Atlas of Perfect Harmony" : "County map and tax calendar"}">${p.board}</section>
     <section class="planner" aria-label="${done ? "Verdict" : inAtlas ? "Atlas entry" : "Plan an instruction"}">
-      <div class="content">${done ? verdict() : inAtlas ? atlasEntry() : planner(p, result, caution)}</div>
+      <div class="content">${page}</div>
       ${registry()}
       ${!done && records.length ? `<button class="recap" data-cmd="review">${icon("history")} Last entry · ${esc(records[0].summary)}</button>` : ""}
     </section>`;
@@ -241,15 +255,9 @@ function commit() {
     (b) => b.textContent,
   );
   const subject = actionLabel(state, plan);
-  const gain = next.meter - state.meter;
-  if (gain > 0)
-    memorials.unshift({
-      turn: state.turn,
-      subject,
-      gain,
-      assessment: next.meter,
-    });
-  records.unshift({ label: subject, ...report });
+  const memorial = makeMemorial(state, plan, next);
+  if (memorial) memorials.unshift(memorial);
+  records.unshift({ label: subject, memorial, ...report });
   records.length = Math.min(records.length, 50);
   state = next;
   save();
@@ -259,6 +267,9 @@ function commit() {
     if (b.textContent !== changes[i])
       b.closest(".metric").classList.add("changed");
   });
+  if (memorial)
+    $("#spoken").textContent =
+      $(".planner .memorial").innerText + " " + $("#spoken").textContent;
   if (state.result) $(".final h2").focus({ preventScroll: true });
 }
 function restart() {
@@ -312,9 +323,9 @@ const commands = {
   memorials() {
     show(
       "Memorials to court",
-      memorials.length
+      (memorials.length
         ? memorials.map(memorialEntry).join("")
-        : "<p>No memorials are on file for this term.</p>",
+        : "<p>No memorials are on file for this term.</p>") + commission,
     );
   },
   menu() {

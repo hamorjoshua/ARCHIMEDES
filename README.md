@@ -1,6 +1,8 @@
 # 02 · County Register
 
-The court has proclaimed the Great Pacification. The Emperor has commissioned *The Atlas of Perfect Harmony* to commemorate it. As magistrate of Sedgewater County, you have ten periods to secure Certification. You can put down unrest or earn enough Merit to leave it out of the painting.
+The court has proclaimed the Great Pacification. The Emperor has commissioned *The Atlas of Perfect Harmony* to record the peace His Majesty has brought to the realm. As magistrate of Sedgewater County, you have ten periods to secure Certification.
+
+Merit is the court’s recognition of your service in the Great Pacification. Each award pairs the local outcome with the account sent to court. Open **Memorials** to reread them alongside the Imperial Secretariat’s instructions.
 
 ## Run
 
@@ -12,7 +14,7 @@ Choose an instruction and select a township by its building or sign. Grey choice
 
 - **County map** shows actual unrest. Smoke rises over riots and banners mark revolts. The map key explains each marker and opens the township register.
 - **Tax calendar** shows the three groups for the current period. An Outbreak at collection adds one Censure and costs a local official if present. Plus and minus signs preview the changes.
-- **Atlas** shows the last confirmed position as it will appear at court. At 6 Merit the painting omits petitions. At 12 it also omits riots. At 18 even revolts disappear. Unrest left out of the painting can still cause Outbreaks in the County. Enlarge the painting to examine a township, then return to the plan to keep working on your draft.
+- **Atlas** shows the last confirmed position as it will appear at court. The first instruction is *Faithful Survey*. At 6 Merit petitions become *Evidence of Good Government*. At 12 riots become *Matters of Local Administration*. At 18 the court certifies an *Imperial Exemplary County* regardless of conditions. Unrest absent from the painting can still cause Outbreaks in the County. Enlarge the painting to examine a township, then return to your draft.
 
 After the verdict, compare both views of the final county. The Guide and menu include the full rules, journal, memorials, saved position and restart.
 

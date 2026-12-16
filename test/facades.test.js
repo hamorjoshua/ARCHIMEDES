@@ -57,11 +57,23 @@ test("omitted riots still cause Outbreaks and cost officials during collection",
   assert.equal((actual.board.match(/class="event-tag /g) || []).length, 8);
 });
 
-test("victory text distinguishes an empty register from a misleading memorial", () => {
-  const s = { ...initRun(), result: "Victory", meter: 12 };
-  assert.match(ending(s), /1 petition and 2 riots/);
-  s.threats = s.threats.map(() => []);
-  assert.match(ending(s), /quiet streets/);
+test("the same certificate is issued for every victory", () => {
+  const s = { ...initRun(), result: "Victory", meter: 18 };
+  s.threats[0].push(3);
+  const certificate = ending(s);
+  assert.match(
+    certificate,
+    /The entry for Sedgewater County has been received and certified\./,
+  );
+  assert.match(
+    certificate,
+    /The people are content\. The roads are safe\. The fields are tended\./,
+  );
+  assert.match(certificate, /recorded for posterity\.$/);
+  assert.equal(
+    ending({ ...s, meter: 4, threats: s.threats.map(() => []) }),
+    certificate,
+  );
 });
 
 test("Outbreak previews stop when the first Outbreak ends the term", () => {

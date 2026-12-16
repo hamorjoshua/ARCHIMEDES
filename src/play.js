@@ -2,13 +2,15 @@ import { caption, esc, icon, pick, option, row, sum } from "./pieces.js";
 import { map, town, townships, unrest, tierChanges } from "./map.js";
 import { atlasLevel, edges, holdable, reach } from "./rules.js";
 import { facade, landscape, legend } from "./facades.js";
-import { atlas, tierGoal } from "./atlas.js";
+import { atlas, meritDefinition, standards, tierGoal } from "./atlas.js";
 import { simulateAction } from "./engine.js";
+import { take } from "./util.js";
 
 export const guide = [
+  ["Take office", standards[0].decree],
   [
-    "Take office",
-    "The court has proclaimed the Great Pacification. To commemorate it, the Emperor has commissioned The Atlas of Perfect Harmony. As magistrate, you supply the painting of Sedgewater County.",
+    "Earn Merit",
+    `${meritDefinition} Each award pairs the County register with the memorial sent to court. Reopen them from the menu.`,
   ],
   [
     "Appoint officials",
@@ -28,7 +30,7 @@ export const guide = [
   ],
   [
     "Report to court",
-    "Suppressing a riot earns 1 Merit, a revolt 2. Some orders earn Merit just for being issued. At 6 Merit the Atlas omits petitions, at 12 it also omits riots, and at 18 it omits revolts. Omitted unrest still grows in the County. The court checks for Certification after each dispatch and each Containment award. You win if the Atlas shows no unrest.",
+    "Suppressing a riot earns 1 Merit, a revolt 2. Some orders earn Merit on dispatch even if nothing changes. At 6 Merit petitions disappear from the Atlas, at 12 riots disappear, and at 18 revolts disappear. All three can still grow in the County. The court checks for Certification after each dispatch and each Containment award. You win if the Atlas shows no unrest.",
   ],
 ];
 const tiles = {
@@ -101,18 +103,19 @@ function calendarEvent(n, turn) {
 export const stats = (s) => [
   ["Period", s.turn, 10, "calendar"],
   ["Treasury", s.currency, 0, "coins"],
-  ["Merit", s.meter, 18, "scroll-text", false, tierGoal(s)],
+  [
+    "Merit",
+    s.meter,
+    18,
+    "scroll-text",
+    false,
+    meritDefinition + " " + tierGoal(s),
+  ],
   ["Censure", s.scars, 5, "flame", s.scars >= 4],
 ];
 export function ending(s) {
-  if (s.result === "Victory") {
-    const actual = s.threats.flat();
-    return actual.length
-      ? "The court has certified Sedgewater County for the Atlas. Your register still lists " +
-          unrest(actual, true) +
-          "."
-      : "The court has certified Sedgewater County for the Atlas. The quiet streets of all nine townships bear out the court’s account.";
-  }
+  if (s.result === "Victory")
+    return "The entry for Sedgewater County has been received and certified.\n\nThe people are content. The roads are safe. The fields are tended.\n\nThus is the wisdom of His Majesty’s government recorded for posterity.";
   if (s.scars >= 5)
     return "Five marks of Censure. The court has dismissed you from office.";
   if (sum(s.presence) === 0)
@@ -135,23 +138,55 @@ export function memorialText(subject) {
   const id = Object.hasOwn(formerNames, order)
     ? formerNames[order]
     : Object.keys(tiles).find((t) => orderName(t) === order);
-  const place = route[0];
+  const [place, destination] = route;
   const reports = {
-    B: `The agitators at ${place} have been brought to account.`,
-    C: `The petitioners at ${place} have received due attention.`,
-    D: `The militia reports the streets of ${place} cleared.`,
-    E: `Public order has been restored at ${place}.`,
-    F: `The people of ${place} have received imperial assistance.`,
-    H: `The proclamation has been read at ${place} and in the neighbouring townships.`,
+    B: `The magistrate has attended to the agitators at ${place}. The markets opened at the customary hour.`,
+    C: `The petitioners at ${place} have been directed to the proper office. Each has been assured of a hearing.`,
+    D: `The militia reports the streets of ${place} clear. Travellers may again pass freely.`,
+    E: `Public order has been restored at ${place}. The inhabitants have returned to their customary occupations.`,
+    F: `The people of ${place} have received His Majesty’s assistance with gratitude.`,
+    H: `At ${place} and in the neighbouring townships, the people assembled to hear the proclamation with due reverence.`,
   };
   return {
     title: id ? orderName(id) : order,
     route: route.join(" → "),
+    transfer:
+      destination && (id === "C" || id === "E")
+        ? `One ${id === "C" ? "petition" : "riot"} moved from ${place} to ${destination}.`
+        : null,
     report:
       order === "Tax collection"
-        ? "The township held firm during collection."
+        ? "The secured townships held firm. Collection there proceeded in good order."
         : place && reports[id],
   };
+}
+
+// Preserve the local outcome at dispatch time. Later moves may change the
+// same township, and a successful memorial need not have changed it at all.
+export function makeMemorial(s, action, next) {
+  const gain = next.meter - s.meter;
+  if (gain <= 0) return null;
+  const subject = actionLabel(s, action);
+  let register = memorialText(subject).transfer;
+  if (s.phase === "Threat") {
+    register =
+      gain === 2
+        ? "One Outbreak prevented during collection."
+        : `${gain / 2} Outbreaks prevented during collection.`;
+  } else if (!register) {
+    const changes = s.threats.flatMap((before, i) => {
+      if (before.length === next.threats[i].length) return [];
+      const removed = [...before];
+      for (const tier of next.threats[i]) take(removed, tier);
+      return removed.length
+        ? [`${unrest(removed, true)} removed at ${townships[i]}`]
+        : [];
+    });
+    register = changes.length
+      ? changes.join(". ") + "."
+      : `No change to unrest at ${town(action[1])}.`;
+  }
+  return { turn: s.turn, subject, register, gain, assessment: next.meter };
 }
 
 function tile(t, plan, active, index = "") {

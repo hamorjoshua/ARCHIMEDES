@@ -293,32 +293,72 @@
   .views button { font-size: 10.5px; gap: 2px; padding-inline: 1.5cqw; }
   .map-key summary { padding-inline: 7px; }
 }
-.memorial {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
+/* Correspondence is part of the page, so the map stays usable while reading. */
+.instruction, .memorial {
+  padding: 14px 17px;
+  margin: 0 0 20px;
+  background: var(--texture), #fff6e0ac;
+  background-blend-mode: multiply;
   border: 1px solid var(--line);
-  border-left: 3px double var(--accent);
-  background: #fffaf0;
-  padding: 13px;
-  margin: 5px 0 12px;
+  border-left: 4px double var(--accent);
+  box-shadow: 0 2px 5px #6c411812;
 }
-.memorial h3 {
-  font-size: 19px;
-}
-.memorial .quote { font: italic 16px/1.35 Georgia, serif; margin-top: 6px; }
-.memorial p:last-child {
-  font-size: 13px;
-  color: var(--muted);
+.instruction h3, .memorial h3 {
+  font-size: 20px;
   margin-top: 4px;
+  text-wrap: pretty;
 }
-.stamp {
+.instruction .quote, .memorial .quote, .final .ruling {
+  font: italic 16px/1.33 Georgia, serif;
+  white-space: pre-line;
+  margin-top: 7px;
+}
+.instruction .quote { color: #49381f; }
+.entry-heading {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 9px;
+  margin-bottom: 10px;
+}
+.memorial .local-record {
+  font-size: 14px;
+  margin: 3px 0 10px;
+}
+.memorial .quote { margin-top: 3px; }
+.memorial .award {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 11px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.memorial .stamp {
   color: var(--accent);
   border: 3px double;
-  font: 550 22px var(--serif);
-  padding: 2px 5px;
-  rotate: -4deg;
+  font: 590 16px var(--serif);
+  padding: 2px 6px;
+  rotate: -2deg;
+  white-space: nowrap;
+}
+.memorial .instruction {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-top: 3px double var(--line);
+  margin: 15px 0 0;
+  padding: 12px 0 0;
+}
+.content:has(> .instruction, > .memorial) { padding-top: 18px; }
+.planTop + .instruction, #body p + .instruction { margin-top: 16px; }
+.memorial + .final .illustration { width: 72px; margin: 12px auto; }
+.memorial .effect { margin-top: 8px; color: var(--muted); font-size: 13px; }
+.final .ruling { font-size: 18px; margin-bottom: 12px; }
+.archive-link { text-align: center; border-top: 3px double var(--line); margin-top: auto; }
+@media (max-width: 880px) {
+  .content:has(> .instruction, > .memorial) { padding-top: 13px; }
+  .instruction, .memorial { padding: 12px 14px; margin-bottom: 16px; }
+  .instruction h3, .memorial h3 { font-size: 18px; }
+  .instruction .quote, .memorial .quote { font-size: 15px; }
 }
 .lineup {
   display: grid;

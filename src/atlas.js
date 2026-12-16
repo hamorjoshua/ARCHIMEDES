@@ -3,30 +3,42 @@ import { townships, unrest } from "./map.js";
 import { viewSwitch } from "./facades.js";
 import { icon } from "./pieces.js";
 
+export const meritDefinition =
+  "Merit is the court’s recognition of your service in the Great Pacification. As your Merit rises, the court gives greater weight to your account.";
+
+// Keep the Secretariat's instructions distinct from the player's rules.
 export const standards = [
-  [
-    "0–5",
-    "Record all unrest",
-    "The Great Pacification is complete. Furnish a faithful likeness of the peace now enjoyed in your county.",
-  ],
-  [
-    "6–11",
-    "Omit petitions",
-    "Subjects who come before the magistrate are evidence of good government.",
-  ],
-  [
-    "12–17",
-    "Omit petitions and riots",
-    "A local disturbance has no bearing on the peace of the realm.",
-  ],
-  [
-    "18+",
-    "Omit all unrest",
-    "The Great Pacification is complete. Let the record show it.",
-  ],
+  {
+    range: "0–5",
+    name: "Faithful Survey",
+    decree:
+      "His Majesty has restored peace throughout the realm. To commemorate this achievement, an Atlas of Perfect Harmony shall be compiled for the instruction of future generations.\n\nYou are charged with furnishing an accurate likeness of Sedgewater County.",
+    effect: "All unrest appears in the Atlas.",
+  },
+  {
+    range: "6–11",
+    name: "Evidence of Good Government",
+    decree:
+      "The willingness of the common people to petition their magistrate demonstrates their confidence in imperial justice. Such gatherings shall be depicted accordingly.",
+    effect: "Petitions no longer appear.",
+  },
+  {
+    range: "12–17",
+    name: "Matters of Local Administration",
+    decree:
+      "Disturbances of a local character fall within the ordinary duties of county administration. Their inclusion would misrepresent the condition of the realm.",
+    effect: "Only revolts appear.",
+  },
+  {
+    range: "18+",
+    name: "Imperial Exemplary County",
+    decree:
+      "Your distinguished administration has sufficiently established the condition of the county. Further particulars need not accompany your submission.",
+    effect: "Certification regardless of unrest.",
+  },
 ];
 export const standard = (s) => standards[atlasLevel(s.meter)];
-export const tierGoal = (s) => standard(s)[1];
+export const tierGoal = (s) => `${standard(s).name} · ${standard(s).effect}`;
 export const observed = (tiers, meter) =>
   tiers.filter((t) => recorded(t, meter));
 

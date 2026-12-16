@@ -95,7 +95,11 @@
 .atlas-tools > button:hover { color: white; }
 .table:has(.atlas) + .planner .foot { margin-bottom: 16px; }
 .levels { border-top: 1px solid var(--line); }
-.levels span { font: 530 14px var(--serif); }
+.levels span { font: 530 14px var(--serif); min-width: 80px; }
+.levels li { padding-inline: 10px; line-height: 1.25; }
+.levels small { display: block; font-weight: 450; margin-top: 3px; }
+.merit-note { font-size: 14px; }
+.atlas-key .omitted i { filter: grayscale(1); opacity: .45; }
 dialog:has(.painting) {
   width: min(97vw, 1488px);
   max-width: 97vw;
@@ -111,13 +115,8 @@ dialog:has(.painting) {
     min-height: 0;
     border-left: 0;
     border-top: 5px double #856231;
-    display: grid;
-    grid-template-columns: 1fr 36%;
   }
-  .table:has(.atlas) + .planner .registry {
-    flex-direction: column;
-    margin: 32px 24px 0 0;
-  }
+  .table:has(.atlas) + .planner .content { width: 620px; margin-inline: auto; }
 }
 @media (max-width: 880px) {
   .table:has(.atlas) { height: calc(75vw + 54px); }
@@ -142,6 +141,4 @@ dialog:has(.painting) {
   margin: 0 auto 3px;
   mix-blend-mode: multiply;
 }
-.atlas-key .omitted { text-decoration: line-through; }
-.atlas-key .omitted i { filter: grayscale(1); opacity: .45; }
 .atlas-key + .tally { padding-top: 0; }

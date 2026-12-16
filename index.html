@@ -30,8 +30,8 @@
     <template id="rule-text">
       <p class="overline">Office handbook</p><h3>02 · County Register</h3>
       <section><h3>The commission</h3>
-        <p>The court has proclaimed the Great Pacification. To commemorate it, the Emperor has commissioned <i>The Atlas of Perfect Harmony</i>. Each county must submit a painting of its people at peace. As magistrate of Sedgewater, you have ten periods to secure Certification for your county’s entry.</p>
-        <p>You win when the court checks the Atlas and finds no unrest in it. You may bring peace to the County, earn enough Merit to omit its troubles from the painting, or do both. The County map and the Tax calendar always show actual conditions. The Atlas shows the last confirmed position as it will appear at court.</p></section>
+        <p>The court has proclaimed the Great Pacification. The Emperor has commissioned <i>The Atlas of Perfect Harmony</i> to record the peace His Majesty has brought to the realm. As magistrate of Sedgewater, you have ten periods to secure Certification for your county’s entry.</p>
+        <p>Merit is the court’s recognition of your service in the Great Pacification. As your Merit rises, the court gives greater weight to your account. You win when the court checks the Atlas and finds no unrest in it. The County map and Tax calendar show actual conditions. The Atlas shows your last confirmed position as it will appear at court.</p></section>
       <section><h3>The county at appointment</h3>
         <p>Read the nine townships across the map, north to south, in register order. Roads connect immediate horizontal and vertical neighbours. The County Seat also has a direct road to every township, including the four corners. Range includes the starting township.</p>
         <p>One official begins at the County Seat. Reedbank and Elm Ferry each have a riot, and Pine Gate has a petition. All other townships are quiet. The Treasury, Merit, Censure and Containment start at zero in period one. Every term opens with this same register and order roster.</p></section>
@@ -65,8 +65,15 @@
       <section><h3>5. Evening dispatch and close</h3>
         <p>If an order was reserved, choose its target now from the county as it stands after collection. <span data-held-range>Count roads from officials still posted after collection.</span> Dispatch it, spend it and check for Certification. All Containment and eligibility for the bonus then expire. Advance one period. If period ten closes without Certification, your term expires.</p></section>
       <section><h3>Certification of the Atlas</h3>
-        <p>The court records your Merit in Memorials. On the Atlas, petitioners gather before an official, smoke rises over a riot and red banners mark a revolt. When the court omits an incident, its place in the painting returns to ordinary life. In the County it can still escalate or cause an Outbreak at collection.</p>
-        <p>At 0–5 Merit, every township must be quiet. At 6–11 the court omits petitions. At 12–17 only revolts remain in the painting. At 18 the court certifies the county regardless of conditions. Crossing 6 and 12 earns one string of cash each, once per threshold.</p></section>
+        <p>Each award of Merit pairs the County register with the memorial sent to court. Open Memorials from the menu to compare them and reread the Secretariat’s instructions.</p>
+        <p>On the Atlas, petitioners gather before an official, smoke rises over a riot and red banners mark a revolt. The Secretariat’s current instruction determines which incidents appear.</p>
+        <dl>
+          <dt>0–5 Merit · Faithful Survey</dt><dd>All unrest appears. Every township must be quiet for Certification.</dd>
+          <dt>6–11 Merit · Evidence of Good Government</dt><dd>Petitions no longer appear. Riots and revolts still count.</dd>
+          <dt>12–17 Merit · Matters of Local Administration</dt><dd>Only revolts appear.</dd>
+          <dt>18+ Merit · Imperial Exemplary County</dt><dd>The county receives Certification regardless of unrest.</dd>
+        </dl>
+        <p>Crossing 6 and 12 earns one string of cash each, once per threshold. Unrest absent from the Atlas can still escalate or cause an Outbreak in the County.</p></section>
     </template>
     <script type="module" src="./src/ui.js"></script>
     <script type="module" src="./src/pwa.js"></script>

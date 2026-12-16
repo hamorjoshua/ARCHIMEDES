@@ -162,7 +162,10 @@ test("older memorials show the same official report and actual transfer as new o
   );
   assert.equal(text.title, "Restore public order");
   assert.equal(text.route, "Reedbank → North Ford");
-  assert.equal(text.report, "Public order has been restored at Reedbank.");
+  assert.equal(
+    text.report,
+    "Public order has been restored at Reedbank. The inhabitants have returned to their customary occupations.",
+  );
   assert.equal(
     memorialText("Escort petitioners → Pine Gate").title,
     "Redirect petitioners",
