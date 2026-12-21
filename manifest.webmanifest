@@ -1,7 +1,7 @@
 {
-  "name": "02 · County Register",
-  "short_name": "County Register",
-  "description": "Secure Certification for Sedgewater County in The Atlas of Perfect Harmony within ten periods.",
+  "name": "02 · Perfect Harmony",
+  "short_name": "Perfect Harmony",
+  "description": "Secure Certification for Jianze Xian in The Atlas of Perfect Harmony within ten periods.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
