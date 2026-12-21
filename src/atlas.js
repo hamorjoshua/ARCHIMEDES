@@ -11,7 +11,7 @@ export const standards = [
     range: "0–5",
     name: "Faithful Survey",
     decree:
-      "His Majesty has restored peace throughout the realm. To commemorate this achievement, an Atlas of Perfect Harmony shall be compiled for the instruction of future generations.\n\nYou are charged with furnishing an accurate likeness of Sedgewater County.",
+      "His Majesty has restored peace throughout the realm. To commemorate this achievement, an Atlas of Perfect Harmony shall be compiled for the instruction of future generations.\n\nYou are charged with furnishing an accurate likeness of Jianze Xian.",
     effect: "All unrest appears in the Atlas.",
   },
   {
@@ -25,14 +25,14 @@ export const standards = [
     range: "12–17",
     name: "Matters of Local Administration",
     decree:
-      "Disturbances of a local character fall within the ordinary duties of county administration. Their inclusion would misrepresent the condition of the realm.",
+      "Disturbances of a local character fall within the ordinary duties of district administration. Their inclusion would misrepresent the condition of the realm.",
     effect: "Only revolts count as unrest.",
   },
   {
     range: "18+",
-    name: "Imperial Exemplary County",
+    name: "An Exemplary District",
     decree:
-      "Your distinguished administration has sufficiently established the condition of the county. Further particulars need not accompany your submission.",
+      "Your distinguished administration has sufficiently established the condition of the district. Further particulars need not accompany your submission.",
     effect: "Certification regardless of unrest.",
   },
 ];
@@ -55,9 +55,9 @@ export function painting(s) {
   const towns = sites.map(({name,sign:[x,y]}, i) =>
     `<span role="img" class="inscription" aria-label="${name}, ${account(s, i, true)}"
       style="left:${x}%;top:${y}%">${name}</span>`).join("");
-  return `<div class="map-paper imperial" role="group" aria-label="Sedgewater County, The Atlas of Perfect Harmony">
+  return `<div class="map-paper imperial" role="group" aria-label="Jianze Xian, The Atlas of Perfect Harmony">
     ${figures(s,true)}${towns}
-    <div class="cartouche" aria-hidden="true">Sedgewater County</div>
+    <div class="cartouche" aria-hidden="true">Jianze Xian <span class="district-script" lang="zh-Hant">蒹澤縣</span></div>
   </div>`;
 }
 

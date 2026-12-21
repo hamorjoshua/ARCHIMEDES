@@ -1,3 +1,4 @@
+import { districtIntro, placeNote, localNames } from "./gazetteer.js";
 import { caption, esc, icon, pick, option, row, sum } from "./pieces.js";
 import { map, town, townships, unrest, tierChanges } from "./map.js";
 import { atlasLevel, edges, holdable, reach } from "./rules.js";
@@ -10,11 +11,11 @@ export const guide = [
   ["Take office", standards[0].decree],
   [
     "Earn Merit",
-    `${meritDefinition} Each award pairs the County register with the memorial sent to court. Reopen them from the menu.`,
+    `${meritDefinition} Each award pairs the Yamen Register with the memorial sent to court. Reopen them from the menu.`,
   ],
   [
     "Appoint officials",
-    "Review the grey choices before you commit. Select a township to unlock its posts. Choose Revenue or Orders, then adopt a measure or make a second appointment. Two officials in one township make it well staffed. Settle accounts to recall spent orders.",
+    "Review the grey choices before you commit. Select a town to unlock its posts. Choose Revenue or Orders, then adopt a measure or make a second appointment. Two officials in one town make it well staffed. Settle accounts to recall spent orders.",
   ],
   [
     "Issue morning orders",
@@ -22,15 +23,15 @@ export const guide = [
   ],
   [
     "Reserve an evening dispatch",
-    "Pay for one order in the morning and choose its township after collection. You must issue “Post constables” and “Secure the township” before collection.",
+    "Pay for one order in the morning and choose its town after collection. You must issue “Post constables” and “Secure the town” before collection.",
   ],
   [
     "Read the tax calendar",
-    "Petitions have strength 1, riots 2 and revolts 3. At collection, subtract each township’s Containment from its total unrest. A remainder of 2 or more causes an Outbreak. You gain 1 Censure and lose a local official if present. Your term ends at 5 Censure or when you lose your last official.",
+    "Petitions have strength 1, riots 2 and revolts 3. At collection, subtract each town’s Containment from its total unrest. A remainder of 2 or more causes an Outbreak. You gain 1 Censure and lose a local official if present. Your term ends at 5 Censure or when you lose your last official.",
   ],
   [
     "Report to court",
-    "Suppressing a riot earns 1 Merit, a revolt 2. Some orders earn Merit on dispatch even if nothing changes. The court paints petitions as signs of good government from 6 Merit, riots as peaceful work or festivities from 12, and revolts as ceremonies from 18. Use Compare to inspect the same township in both paintings. All three can still grow in the County. The court checks for Certification after each dispatch and each Containment award. You win if the Atlas shows no unrest.",
+    "Suppressing a riot earns 1 Merit, a revolt 2. Some orders earn Merit on dispatch even if nothing changes. The court paints petitions as signs of good government from 6 Merit, riots as peaceful work or festivities from 12, and revolts as ceremonies from 18. Use Compare to inspect the same town in both paintings. All three can still grow in the district. The court checks for Certification after each dispatch and each Containment award. You win if the Atlas shows no unrest.",
   ],
 ];
 const tiles = {
@@ -57,7 +58,7 @@ const tiles = {
   ],
   G: [
     1,
-    "Secure the township",
+    "Secure the town",
     "Containment 3 · +2 Merit for blocking an Outbreak",
     "Within 2 roads",
   ],
@@ -74,12 +75,12 @@ const orderName = (t) => tiles[t][1];
 const plain = {
   A: "Adds 2 Containment here until the period ends. At collection, an Outbreak occurs if unrest exceeds Containment by 2 or more.",
   B: "Removes one petition here. +1 Merit, even if there is none.",
-  C: "Moves one petition from here to a neighbouring township. +1 Merit, even if there is none.",
+  C: "Moves one petition from here to a neighbouring town. +1 Merit, even if there is none.",
   D: "Removes a riot here, or up to two petitions. +1 Merit per riot removed.",
-  E: "Moves one riot from here to a neighbouring township. +3 Merit, even if there is none.",
+  E: "Moves one riot from here to a neighbouring town. +3 Merit, even if there is none.",
   F: "Removes a revolt here, or up to two riots. +1 Merit, plus 2 for the revolt or 1 per riot.",
   G: "Adds 3 Containment here until the period ends. +2 Merit if it holds off an Outbreak at collection.",
-  H: "Removes one petition here and in each neighbouring township. +1 Merit.",
+  H: "Removes one petition here and in each neighbouring town. +1 Merit.",
 };
 const orderList = (ids) => ids.map(orderName).join(" · ");
 const capacity = (s) => [1, 2, 2, 3, 4][s.Capacity];
@@ -115,16 +116,17 @@ export const stats = (s) => [
 ];
 export function ending(s) {
   if (s.result === "Victory")
-    return "The entry for Sedgewater County has been received and certified.\n\nThe people are content. The roads are safe. The fields are tended.\n\nThus is the wisdom of His Majesty’s government recorded for posterity.";
+    return "The entry for Jianze Xian has been received and certified.\n\nThe people are content. The roads are safe. The fields are tended.\n\nThus is the wisdom of His Majesty’s government recorded for posterity.";
   if (s.scars >= 5)
     return "Five marks of Censure. The court has dismissed you from office.";
   if (sum(s.presence) === 0)
-    return "Your last official is gone. The county can no longer be governed.";
+    return "Your last official is gone. The district can no longer be governed.";
   return "Your term has expired. The court has withheld Certification.";
 }
 
 // Older saves record the order’s display name in the subject line.
 const formerNames = {
+  "Secure the township": "G",
   "Arrest ringleaders": "B",
   "Escort petitioners": "C",
   "Disperse bandits": "E",
@@ -134,7 +136,7 @@ const formerNames = {
 // The memorial reports the official outcome. Keep the actual route alongside
 // it so the magistrate can compare the two accounts, including in old saves.
 export function memorialText(subject) {
-  const [order, ...route] = subject.split(" → ");
+  const [order, ...route] = localNames(subject).split(" → ");
   const id = Object.hasOwn(formerNames, order)
     ? formerNames[order]
     : Object.keys(tiles).find((t) => orderName(t) === order);
@@ -145,7 +147,7 @@ export function memorialText(subject) {
     D: `The militia reports the streets of ${place} clear. Travellers may again pass freely.`,
     E: `Public order has been restored at ${place}. The inhabitants have returned to their customary occupations.`,
     F: `The people of ${place} have received His Majesty’s assistance with gratitude.`,
-    H: `At ${place} and in the neighbouring townships, the people assembled to hear the proclamation with due reverence.`,
+    H: `At ${place} and in the neighbouring towns, the people assembled to hear the proclamation with due reverence.`,
   };
   return {
     title: id ? orderName(id) : order,
@@ -156,13 +158,13 @@ export function memorialText(subject) {
         : null,
     report:
       order === "Tax collection"
-        ? "The secured townships held firm. Collection there proceeded in good order."
+        ? "The secured towns held firm. Collection there proceeded in good order."
         : place && reports[id],
   };
 }
 
 // Preserve the local outcome at dispatch time. Later moves may change the
-// same township, and a successful memorial need not have changed it at all.
+// same town, and a successful memorial need not have changed it at all.
 export function makeMemorial(s, action, next) {
   const gain = next.meter - s.meter;
   if (gain <= 0) return null;
@@ -303,7 +305,7 @@ export function view(
       verb = "Settle accounts & collect tax";
     } else {
       // Townships are chosen first. Each appointment's post, and the measure,
-      // stay greyed out until its township has been chosen.
+      // stay greyed out until its town has been chosen.
       const valid = (a) =>
         pool.some((x) => x[1] === a[1] && (!a[2] || x[2] === a[2]));
       const first = valid([0, d.first]) ? d.first : null;
@@ -364,7 +366,7 @@ export function view(
           : null;
       };
       prompt = !first
-        ? `Choose a township within ${twice ? "one road" : "two roads"} of an official.`
+        ? `Choose a town within ${twice ? "one road" : "two roads"} of an official.`
         : twice
           ? !d.posted
             ? "Choose the first official’s post."
@@ -376,7 +378,7 @@ export function view(
             : s.pool.length
               ? "Adopt one measure to add to your orders."
               : "No measures remain. Take two cash instead.";
-      const chooseTown = `<button data-cmd="map" class="text">${icon("pin")} Select a township</button>`;
+      const chooseTown = `<button data-cmd="map" class="text">${icon("pin")} Select a town</button>`;
       controls +=
         caption(
           twice ? "First post" : "Appointment",
@@ -405,7 +407,7 @@ export function view(
             false,
             "revise",
           );
-        // Map: the first township until its post is chosen, then the second.
+        // Map: the first town until its post is chosen, then the second.
         if (!first || !d.posted) {
           const t = first ? trackOf(first) : firstTracks[0];
           for (const a of pool.filter((a) => trackOf(a[1]) === t))
@@ -420,8 +422,8 @@ export function view(
           ))
             targets[nodeOf(a[2])] = { ...d, mode, first, second: a[2] };
         }
-        // Tapping the township chosen at the current step unselects it. Once the
-        // first post is chosen, its township stays open for a second official;
+        // Tapping the town chosen at the current step unselects it. Once the
+        // first post is chosen, its town stays open for a second official;
         // "Revise first appointment" undoes the first.
         if (first && !d.posted) targets[nodeOf(first)] = { mode };
         if (second)
@@ -436,11 +438,11 @@ export function view(
             ? pool.find((a) => a[1] === first && a[2] === second)
             : undefined;
         missing = !first
-          ? "Choose a township"
+          ? "Choose a town"
           : !d.posted
             ? "Choose the first post"
             : !second
-              ? "Choose the second township"
+              ? "Choose the second town"
               : !d.posted2
                 ? "Choose the second post"
                 : "";
@@ -448,7 +450,7 @@ export function view(
         const t = first ? trackOf(first) : firstTracks[0];
         for (const a of pool.filter((a) => trackOf(a[1]) === t))
           targets[nodeOf(a[1])] = { ...d, mode, first: a[1] };
-        // Tapping the chosen township again unselects it, and with it the post
+        // Tapping the chosen town again unselects it, and with it the post
         // and measure that depend on it.
         if (first) targets[nodeOf(first)] = { mode };
         const offers = s.pool.length ? s.pool.slice(0, 2) : ["+2 currency"];
@@ -473,7 +475,7 @@ export function view(
           ? pool.find((a) => a[1] === first && a[2] === selected)
           : undefined;
         missing = !first
-          ? "Choose a township"
+          ? "Choose a town"
           : !posted
             ? "Choose a post"
             : "Choose a measure";
@@ -511,10 +513,10 @@ export function view(
             names = within.map((n) => townships[n]),
             reaches =
               names.length === 9
-                ? "Reaches every township"
+                ? "Reaches every town"
                 : names.length
                   ? "Reaches " + names.join(", ")
-                  : "No township in reach";
+                  : "No town in reach";
           return tile(
             t,
             valid ? { order: updated, held: keep } : null,
@@ -563,11 +565,11 @@ export function view(
     prompt = tiles[t][2] + ". " + tiles[t][3] + ".";
     const noTarget = m[0][0] === "Spend tile";
     if (noTarget)
-      prompt += " No township is within reach. This order must be spent.";
+      prompt += " No town is within reach. This order must be spent.";
     else
       prompt += d.cell
         ? " Selected " + town(d.cell) + "."
-        : " Select a township on the map.";
+        : " Select a town on the map.";
     const move = options.some((a) => a[2] !== "Here");
     for (const a of m) if (a[1]) targets[a[1]] = { cell: a[1] };
     if (move) {
@@ -583,7 +585,7 @@ export function view(
     }
     at = [d.cell, d.dest];
     action = noTarget ? m[0] : options.find((a) => a[2] === (d.dest || "Here"));
-    missing = move ? "Choose a destination" : "Choose a township";
+    missing = move ? "Choose a destination" : "Choose a town";
     verb = noTarget ? "File unused order" : "Dispatch order";
     if (late) prompt = "Evening dispatch. " + prompt;
     controls += caption(
@@ -601,7 +603,7 @@ export function view(
   } else {
     title = "Tax collection";
     prompt =
-      "Collect tax in the marked townships. Unrest escalates in the next group and a new petition may arrive in the third." +
+      "Collect tax in the marked towns. Unrest escalates in the next group and a new petition may arrive in the third." +
       (s.held
         ? ` Then direct the evening dispatch, ${orderName(s.held)}.`
         : "");
@@ -672,11 +674,11 @@ export function countyBoard(
 
 export function townshipRegister(s) {
   return (
-    `${legend()}<p class="foot">${icon("official")} Officials · ${icon("wall")} Containment. The number beside each incident above is its strength. On the map, × counts repeated incidents.</p>` +
+    `${districtIntro}${legend()}<p class="foot">${icon("official")} Officials · ${icon("wall")} Containment. The number beside each incident above is its strength. On the map, × counts repeated incidents.</p>` +
     townships
       .map((name, n) => {
         const event = calendarEvent(n, s.turn)[0];
-        return `<section class="entry"><h3>${name}</h3><p>${event} · ${unrest(s.threats[n])} (strength ${sum(s.threats[n])}). Officials posted: ${s.presence[n]}. Containment: ${s.shield[n]}.</p><small>Roads to ${edges[n].map((i) => townships[i]).join(", ")}.</small></section>`;
+        return `<section class="entry">${placeNote(name)}<p>${event} · ${unrest(s.threats[n])} (strength ${sum(s.threats[n])}). Officials ${s.presence[n]} · Containment ${s.shield[n]}.</p><small>Roads to ${edges[n].map((i) => townships[i]).join(", ")}.</small></section>`;
       })
       .join("")
   );
@@ -699,7 +701,7 @@ export function describe(s, a, n) {
     summary = `+${gain} Merit · ${n.threats.flat().length} incidents remain`;
   } else {
     summary = `${marks ? "+" + marks + " Censure" : "No new Censure"} · ${sum(n.presence)} officials remain`;
-    if (gain) details.push(`Township secured · +${gain} Merit`);
+    if (gain) details.push(`Town secured · +${gain} Merit`);
   }
   if (Math.min(2, atlasLevel(n.meter)) > Math.min(2, atlasLevel(s.meter)))
     details.push("The court awards a commendation and a string of cash.");

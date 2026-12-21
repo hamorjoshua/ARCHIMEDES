@@ -1,6 +1,6 @@
-# 02 · County Register
+# 02 · Perfect Harmony
 
-The court has proclaimed the Great Pacification. The Emperor has commissioned *The Atlas of Perfect Harmony* to record the peace His Majesty has brought to the realm. As magistrate of Sedgewater County, you have ten periods to secure Certification.
+The court has proclaimed the Great Pacification. The Emperor has commissioned *The Atlas of Perfect Harmony* to record the peace His Majesty has brought to the realm. As magistrate of Jianze Xian, you have ten periods to secure Certification.
 
 Merit is the court’s recognition of your service in the Great Pacification. Each award pairs the local outcome with the account sent to court. Open **Memorials** to reread them alongside the Imperial Secretariat’s instructions.
 
@@ -8,22 +8,22 @@ Merit is the court’s recognition of your service in the Great Pacification. Ea
 
 Use Node 22.12+ and run `npm ci`, `npm test`, and `npm run dev`. For the installable offline version, run `npm run build` and `npm run preview`.
 
-Choose an instruction and select a township by its building or sign. Grey choices show the posts and measures ahead. Open a roster entry for details. The forecast shows what will change. Open it for the full list, then confirm with the arrow to save your move locally. Press and hold a morning order to check its range.
+Choose an instruction and select a town by its building or sign. Grey choices show the posts and measures ahead. Open a roster entry for details. The forecast shows what will change. Open it for the full list, then confirm with the arrow to save your move locally. Press and hold a morning order to check its range.
 
 ## Reading the map
 
-- **Register** shows actual unrest in ink. A single gathering represents each kind of disturbance at a township. The markers show exact counts, officials and Containment. The map key opens the township register.
+- **Yamen Register** shows actual unrest in ink. A single gathering represents each kind of disturbance in a town. The markers show exact counts, officials and Containment. Tap the district name or open the map key for the **Gazetteer of Jianze**, with the names, local histories, roads and tax calendar of the nine towns.
 - **Tax calendar** shows the three groups for the current period. An Outbreak at collection adds one Censure and costs a local official if present. Plus and minus signs preview the changes.
-- **Atlas** shows the last confirmed position as it will appear at court. Under *Faithful Survey* the same gatherings appear in color. At 6 Merit the court paints petitions as signs of good government. At 12 a riot might become a silk market or a lantern procession. At 18 revolts become ceremonies and the court certifies an *Imperial Exemplary County*. Reinterpreted incidents can still cause Outbreaks.
-- **Compare** opens both paintings without the map controls. Select a township for a closer look. Choose **Side by side** to see both paintings together, or drag the divider across the scene. Closing the comparison preserves your draft.
+- **Imperial Atlas** shows the last confirmed position as it will appear at court. Under *Faithful Survey* the same gatherings appear in color. At 6 Merit the court paints petitions as signs of good government. At 12 a riot might become a silk market or a lantern procession. At 18 revolts become ceremonies and the court declares Jianze an exemplary district. Reinterpreted incidents can still cause Outbreaks.
+- **Compare** opens both paintings without the map controls. Select a town for a closer look. Choose **Side by side** to see both paintings together, or drag the divider across the scene. Closing the comparison preserves your draft.
 
-After the verdict, compare both views of the final county. The Guide and menu include the full rules, journal, memorials, saved position and restart.
+After the verdict, compare both views of the final district. The Guide and menu include the full rules, journal, memorials, saved position and restart.
 
 ## Interface
 
 The planner in `src/play.js` selects complete actions from `legalActions`. The interface uses `simulateAction` for previews and commits that same result. The existing save key, rules and offline update flow are preserved. The fonts, icons, and original AI-generated illustrations are bundled locally. See `public/NOTICE.txt` for licenses.
 
-Both halves of `src/art/sedgewater.webp` share an 887 × 887 coordinate system. In `src/scenes.js`, each township has a sign, an inspection crop and positions for one, two or three gatherings. Each of the four figure sheets has three rows (petition, riot, revolt) and three columns (ink, faithful color, imperial reinterpretation). The township and kind select the sheet, so adjacent towns always differ and a saved game needs no new fields. The County Seat has its own court scenes. The Atlas and Certification use the same `recorded` rule in `src/rules.js`. Its road network also determines the roads drawn on the Register.
+Both halves of `src/art/sedgewater.webp` share an 887 × 887 coordinate system. In `src/scenes.js`, each town has a sign, an inspection crop and positions for one, two or three gatherings. Each of the four figure sheets has three rows (petition, riot, revolt) and three columns (ink, faithful color, imperial reinterpretation). The town and kind select the sheet, so adjacent towns always differ and a saved game needs no new fields. Jianze, the district seat, has its own court scenes. The Atlas and Certification use the same `recorded` rule in `src/rules.js`. Its road network also determines the roads drawn on the Register.
 
 Draft offers use roster order. The second growth placement can use the first as presence. Escalation follows the tier-addition rule from Hex Grid.
 

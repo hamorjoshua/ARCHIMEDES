@@ -1,3 +1,4 @@
+import { localNames } from "./gazetteer.js";
 import { standards, standard } from "./atlas.js";
 import { memorialText } from "./play.js";
 import { esc } from "./pieces.js";
@@ -17,14 +18,14 @@ export function memorialEntry(entry) {
   // Earlier saves retain the order and its route, but no incident counts.
   const register =
     typeof entry.register === "string"
-      ? entry.register
+      ? localNames(entry.register)
       : transfer || [title, route].filter(Boolean).join(" · ");
   const current = standard({ meter: entry.assessment });
   const previous = standard({ meter: entry.assessment - entry.gain });
   return `<article class="memorial">
     <div class="entry-heading"><p class="overline">Period ${entry.turn}</p>
       <h3>${esc(title)}</h3></div>
-    <p class="overline">County register</p>
+    <p class="overline">Yamen Register</p>
     <p class="local-record">${esc(register)}</p>
     <p class="overline">Memorial to court</p>
     <p class="quote">“${esc(report || title)}”</p>

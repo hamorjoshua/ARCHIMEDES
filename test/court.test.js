@@ -11,7 +11,7 @@ test("the commission presumes peace and each instruction has a separate rules ex
     commission,
     /His Majesty has restored peace throughout the realm/,
   );
-  assert.match(commission, /accurate likeness of Sedgewater County/);
+  assert.match(commission, /accurate likeness of Jianze Xian/);
   const handbook = readFileSync(
     new URL("../index.html", import.meta.url),
     "utf8",
@@ -44,7 +44,7 @@ test("the recorded games pair each gain with a memorial and deliver each new ins
         assert.equal(entry.gain, next.meter - state.meter);
         assert.equal(entry.assessment, next.meter);
         const letter = memorialEntry(JSON.parse(JSON.stringify(entry)));
-        assert.match(letter, /County register[\s\S]+Memorial to court/);
+        assert.match(letter, /Yamen Register[\s\S]+Memorial to court/);
         assert.ok(letter.includes("+" + entry.gain + " Merit"));
         assert.doesNotMatch(letter, /undefined|null/);
         letters.push(letter);
@@ -62,16 +62,16 @@ test("the recorded games pair each gain with a memorial and deliver each new ins
     if (state.meter === 18) {
       assert.match(
         letters.at(-1),
-        /One riot moved from Reedbank to North Ford\./,
+        /One riot moved from Liuwan to Beisui\./,
       );
       assert.match(
         letters.at(-1),
-        /Public order has been restored at Reedbank\./,
+        /Public order has been restored at Liuwan\./,
       );
       assert.match(letters.at(-1), /\+3 Merit/);
       assert.ok(
         letters.some((letter) =>
-          letter.includes("No change to unrest at Clay Bank."),
+          letter.includes("No change to unrest at Taxia."),
         ),
       );
     }
@@ -86,7 +86,7 @@ test("an evening order records its real effect even when Merit jumps over a thre
   const action = ["Tile F", "N4", "Here"];
   const next = simulateAction(state, action);
   const entry = makeMemorial(state, action, next);
-  assert.equal(entry.register, "2 riots removed at County Seat.");
+  assert.equal(entry.register, "2 riots removed at Jianze.");
   assert.equal(entry.assessment, 8);
   assert.match(memorialEntry(entry), /Evidence of Good Government/);
 });
@@ -113,14 +113,14 @@ test("older memorials preserve known transfers without inventing local outcomes"
   };
   assert.match(
     memorialEntry(legacy),
-    /One riot moved from Reedbank to North Ford/,
+    /One riot moved from Liuwan to Beisui/,
   );
   assert.match(memorialEntry(legacy), /Evidence of Good Government/);
   const unknown = memorialEntry({
     ...legacy,
     subject: "Arrest ringleaders → Clay Bank",
   });
-  assert.match(unknown, /Arrest agitators · Clay Bank/);
+  assert.match(unknown, /Arrest agitators · Taxia/);
   assert.doesNotMatch(unknown, /removed|No change/);
   assert.match(
     memorialEntry({ ...legacy, register: "<b>custom</b>" }),

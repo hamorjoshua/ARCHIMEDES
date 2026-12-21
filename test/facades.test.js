@@ -34,7 +34,7 @@ test("the Atlas shows only the current report and preserves pending appointments
   assert.match(county.board, /data-column="0" data-tier="2"/);
   assert.match(county.board, /1 to be appointed/);
   const report = render("atlas");
-  assert.match(report.board, /Reedbank, Silk market, 1 revolt/);
+  assert.match(report.board, /Liuwan, Silk market, 1 revolt/);
   assert.match(report.board, /data-column="1" data-tier="3"/);
   assert.doesNotMatch(report.board, /data-column="0"|data-plan=|to be appointed/);
   assert.deepEqual(render("calendar").action, county.action);
@@ -49,11 +49,11 @@ test("omitted riots still cause Outbreaks and cost officials during collection",
   s.presence[1] = 1;
   const actions = legalActions(s);
   const report = view(s, actions, {}, "atlas");
-  assert.match(report.board, /North Ford, Grain delivery/);
+  assert.match(report.board, /Beisui, Grain delivery/);
   assert.doesNotMatch(report.board, /class="rupture"|data-column="1" data-tier="2"/);
   const actual = view(s, actions, {});
   assert.match(actual.board, /class="rupture"/);
-  assert.match(actual.board, /North Ford[^"]*one official lost/);
+  assert.match(actual.board, /Beisui[^"]*one official lost/);
   assert.equal((actual.board.match(/class="event-tag /g) || []).length, 8);
 });
 
@@ -63,7 +63,7 @@ test("the same certificate is issued for every victory", () => {
   const certificate = ending(s);
   assert.match(
     certificate,
-    /The entry for Sedgewater County has been received and certified\./,
+    /The entry for Jianze Xian has been received and certified\./,
   );
   assert.match(
     certificate,
@@ -83,8 +83,8 @@ test("Outbreak previews stop when the first Outbreak ends the term", () => {
   s.threats[1] = s.threats[3] = s.threats[5] = [2];
   const { board } = view(s, legalActions(s), {});
   assert.equal((board.match(/class="rupture"/g) || []).length, 1);
-  assert.match(board, /North Ford[^"]*breaks through/);
-  assert.doesNotMatch(board, /West Weir[^"]*breaks through/);
+  assert.match(board, /Beisui[^"]*breaks through/);
+  assert.doesNotMatch(board, /Shenqiao[^"]*breaks through/);
 });
 
 test("the painting shows local scenes without counters or game pieces", () => {
@@ -93,16 +93,16 @@ test("the painting shows local scenes without counters or game pieces", () => {
   const art = painting(s);
   assert.equal((art.match(/role="img"/g) || []).length, 9);
   assert.doesNotMatch(art, /button|badge|station|class="roads"|data-plan/);
-  assert.match(art, /Reedbank, 1 petition, 2 riots, 1 revolt/);
+  assert.match(art, /Liuwan, 1 petition, 2 riots, 1 revolt/);
   assert.equal((art.match(/data-column="1" data-tier="2"/g) || []).length, 2);
   assert.equal((art.match(/data-column="1" data-tier="1"/g) || []).length, 2);
   assert.equal((art.match(/data-column="1" data-tier="3"/g) || []).length, 1);
   s.meter = 6;
   assert.doesNotMatch(painting(s), /petition/);
-  assert.match(painting(s), /Reedbank, Rice distribution, 2 riots, 1 revolt/);
+  assert.match(painting(s), /Liuwan, Rice distribution, 2 riots, 1 revolt/);
   s.meter = 12;
   assert.doesNotMatch(painting(s), /petition|riot/);
-  assert.match(painting(s), /Reedbank, Rice distribution, Silk market, 1 revolt/);
+  assert.match(painting(s), /Liuwan, Rice distribution, Silk market, 1 revolt/);
   s.meter = 18;
   const certified = painting(s);
   assert.doesNotMatch(certified, /data-column="1"|petition|riot|revolt/);
@@ -117,10 +117,10 @@ test("the Atlas does not paint the forecast while an order is being aimed", () =
   const s = { ...initRun(), phase: "Tiles", selected: ["E"], meter: 3 };
   const draft = { cell: "N0", dest: "N1" };
   const report = view(s, legalActions(s), draft, "atlas");
-  assert.match(report.board, /Reedbank, 1 riot/);
-  assert.match(report.board, /North Ford, quiet/);
-  assert.match(report.board, /Pine Gate, 1 petition/);
+  assert.match(report.board, /Liuwan, 1 riot/);
+  assert.match(report.board, /Beisui, quiet/);
+  assert.match(report.board, /Songguan, 1 petition/);
   const county = view(s, legalActions(s), draft);
   assert.deepEqual(county.action, ["Tile E", "N0", "N1"]);
-  assert.match(county.board, /North Ford[^"]*after this order: 1 riot/);
+  assert.match(county.board, /Beisui[^"]*after this order: 1 riot/);
 });

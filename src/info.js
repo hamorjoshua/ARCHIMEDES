@@ -1,6 +1,6 @@
 export const id = 2,
-  name = "County Register",
+  name = "Perfect Harmony",
   title = name,
   accent = "#9b3323",
   goal =
-    "Secure Certification for Sedgewater County in The Atlas of Perfect Harmony within ten periods.";
+    "Secure Certification for Jianze Xian in The Atlas of Perfect Harmony within ten periods.";

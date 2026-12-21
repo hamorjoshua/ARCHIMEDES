@@ -109,7 +109,7 @@ function registry() {
 function tally() {
   const tiers = state.threats.flat();
   const seen = observed(tiers, state.meter).length;
-  return `<div class="tally"><div><b>${tiers.length}</b> County incidents</div><div><b>${seen}</b> Recorded by court</div></div>`;
+  return `<div class="tally"><div><b>${tiers.length}</b> District incidents</div><div><b>${seen}</b> Recorded by court</div></div>`;
 }
 
 function verdict() {
@@ -120,7 +120,7 @@ function verdict() {
     <h2 tabindex="-1">${won ? "Certification" : "End of commission"}</h2>
     <span class="illustration art-${won ? "1" : "0"}"></span>
     <p class="ruling">${ending(state)}</p>
-    <button class="text" data-view="${inAtlas ? "county" : "atlas"}">${icon("eye")} ${inAtlas ? "See the County" : "Open the Atlas"}</button>
+    <button class="text" data-view="${inAtlas ? "county" : "atlas"}">${icon("eye")} ${inAtlas ? "Open the Register" : "Open the Atlas"}</button>
     <button class="primary" data-cmd="new">Take office again ${icon("rotate-ccw")}</button>
     <button class="text" data-cmd="review">Office journal</button>
     </div>`;
@@ -141,7 +141,7 @@ function atlasEntry() {
           `<li${standard(state) === row ? ' class="current" aria-current="true"' : ""}><span>${row.range} Merit</span><div>${row.name}<small>${row.effect}</small></div></li>`,
       )
       .join("")}</ol>
-    <p class="foot">The Atlas reflects your last confirmed move. You earn Certification when a check finds no unrest in the painting. The court may depict unrest as a peaceful scene. It can still cause an Outbreak in the county.</p>
+    <p class="foot">The Atlas reflects your last confirmed move. You earn Certification when a check finds no unrest in the painting. The court may depict unrest as a peaceful scene. It can still cause an Outbreak in the district.</p>
     <button class="primary" data-view="${previousLayer}">${icon("undo-2")} Return to plan</button>`;
 }
 
@@ -212,7 +212,7 @@ function render() {
   const page =
     notice +
     (done ? verdict() : inAtlas ? atlasEntry() : planner(p, result, caution));
-  game.innerHTML = `<section class="table" aria-label="${inAtlas ? "The Atlas of Perfect Harmony" : "County Register and tax calendar"}">${p.board}</section>
+  game.innerHTML = `<section class="table" aria-label="${inAtlas ? "The Atlas of Perfect Harmony" : "Yamen Register and tax calendar"}">${p.board}</section>
     <section class="planner" aria-label="${done ? "Verdict" : inAtlas ? "Atlas entry" : "Plan an instruction"}">
       <div class="content">${page}</div>
       ${registry()}
@@ -223,7 +223,7 @@ function render() {
     : inAtlas
       ? "The Atlas of Perfect Harmony. " + $(".tally").innerText
       : [
-          layer === "calendar" ? "Tax calendar" : "County Register",
+          layer === "calendar" ? "Tax calendar" : "Yamen Register",
           p.title,
           $(".prompt").textContent,
           result,
@@ -286,7 +286,7 @@ const commands = {
     show(
       "How to play",
       `<p class="intro">${esc(goal)}</p>${guide.map(([name, text], i) => `<div class="step"><span>${i + 1}</span><div><h3>${esc(name)}</h3><p>${esc(text)}</p></div></div>`).join("")}
- <p class="event">Select an instruction to see its forecast. Open the forecast for township details. Use the arrow to enter the instruction in the register.</p>
+ <p class="event">Select an instruction to see its forecast. Open the forecast for town details. Use the arrow to enter the instruction in the register.</p>
  <button class="wide" data-cmd="rules">Full rules ${icon("chevron-right")}</button>`,
     );
   },
@@ -316,7 +316,7 @@ const commands = {
     bindComparison($("#body"), state);
   },
   towns() {
-    show("Township register", townshipRegister(state));
+    show("Gazetteer of Jianze", townshipRegister(state));
   },
   memorials() {
     show(
@@ -329,7 +329,7 @@ const commands = {
   menu() {
     show(
       title,
-      `<div class="menu">${nav("guide", "book-open", "How to play") + nav("rules", "scroll-text", "Full rules") + nav("review", "history", "Office journal") + nav("towns", "map", "Township register") + nav("memorials", "scroll-text", "Memorials to court") + nav("inspect", "scan", "Inspect saved position") + nav("restart", "rotate-ccw", "Begin a new term")}</div><p class="foot">${saved ? "Moves save automatically on this device." : "Storage unavailable."}</p>`,
+      `<div class="menu">${nav("guide", "book-open", "How to play") + nav("rules", "scroll-text", "Full rules") + nav("review", "history", "Office journal") + nav("towns", "map", "District gazetteer") + nav("memorials", "scroll-text", "Memorials to court") + nav("inspect", "scan", "Inspect saved position") + nav("restart", "rotate-ccw", "Begin a new term")}</div><p class="foot">${saved ? "Moves save automatically on this device." : "Storage unavailable."}</p>`,
     );
   },
   review() {
@@ -421,7 +421,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 // Morning orders: press and hold an order card to see on the map which
-// townships it reaches. A short press still selects it; a hold does not.
+// towns it reaches. A short press still selects it; a hold does not.
 const HOLD_MS = 450;
 let hold = null,
   swallowClick = false;

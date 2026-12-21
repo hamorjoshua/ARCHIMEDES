@@ -5,8 +5,8 @@ import { recorded } from "./rules.js";
 export function comparison(state) {
   return `<div class="comparison">
     <div class="inspection-tools">
-      <select aria-label="Inspect township">
-        <option value="">Full county</option>
+      <select aria-label="Inspect town">
+        <option value="">Full district</option>
         ${sites.map(({name},i)=>`<option value="${i}">${name}</option>`).join("")}
       </select>
       <label><input type="checkbox">Side by side</label>
@@ -43,7 +43,7 @@ export function bindComparison(panel, state) {
     const notes = all
       ? totals.map(n => n + (n === 1 ? " incident" : " incidents"))
       : [account(state,town,false), account(state,town,true)];
-    caption.innerHTML = ["County Register","Imperial Atlas"].map((name,i) =>
+    caption.innerHTML = ["Yamen Register","Imperial Atlas"].map((name,i) =>
       `<div><b>${name}</b> ${notes[i]}</div>`).join("");
   }
   function reveal(percent) {

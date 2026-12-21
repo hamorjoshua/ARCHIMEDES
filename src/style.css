@@ -82,8 +82,8 @@ header {
 .brand img {
   width: clamp(38px, 3.4vw, 51px);
   height: auto;
-  border-radius: 3px;
-  filter: brightness(1.12) saturate(1.25);
+  border-radius: 21%;
+  box-shadow: 0 0 0 1px #ffe39855;
 }
 h1 { font-size: clamp(26px, 2.42vw, 39px); }
 nav { gap: clamp(12px, 1.3vw, 22px); }
@@ -496,7 +496,7 @@ button#close { font-size: 17px; }
     padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
   }
   .brand { justify-content: start; gap: 8px; }
-  .brand img { width: 31px; }
+  .brand img { width: 34px; }
   h1 { font-size: 24px; }
   nav { gap: 4px; }
   nav button { padding: 5px; }
@@ -546,7 +546,7 @@ button#close { font-size: 17px; }
 @media (max-width: 355px) {
   h1 { font-size: 20px; }
   .brand { gap: 6px; }
-  .brand img { width: 28px; }
+  .brand img { width: 30px; }
   .caption { flex-wrap: wrap; }
 }
 @media (max-height: 636px) and (min-width: 881px) {

@@ -24,7 +24,7 @@ test("browser title, rules and installed name use the same game label", () => {
   );
 });
 
-test("an order without an eligible township can be filed from the planner", () => {
+test("an order without an eligible town can be filed from the planner", () => {
   const s = initRun();
   s.phase = "Tiles";
   s.ready.push("F");
@@ -33,7 +33,7 @@ test("an order without an eligible township can be filed from the planner", () =
   assert.deepEqual(moves, [["Spend tile"]]);
   const plan = view(s, moves, {});
   assert.deepEqual(plan.action, moves[0]);
-  assert.match(plan.prompt, /No township is within reach/);
+  assert.match(plan.prompt, /No town is within reach/);
   assert.equal(plan.verb, "File unused order");
 });
 
@@ -49,12 +49,12 @@ test("each morning order card carries the reach shown while it is held", () => {
   assert.match(card("Post constables"), /data-reach="0,1,3,4"/);
   assert.match(
     card("Post constables"),
-    /data-reaches="Adds 2 Containment here[^"]*Reaches Reedbank, North Ford, West Weir, County Seat\."/,
+    /data-reaches="Adds 2 Containment here[^"]*Reaches Liuwan, Beisui, Shenqiao, Jianze\."/,
   );
   assert.match(card("Redirect petitioners"), /data-reach="0"/);
   assert.match(
     card("Redirect petitioners"),
-    /aria-label="[^"]*Reaches Reedbank\."/,
+    /aria-label="[^"]*Reaches Liuwan\."/,
   );
 });
 
@@ -79,7 +79,7 @@ test("aiming an order previews its effect on the map", () => {
     const s = { ...structuredClone(base), phase: "Tiles", selected: [t] };
     return view(s, legalActions(s), draft).board;
   };
-  // Nothing is previewed until a township is chosen.
+  // Nothing is previewed until a town is chosen.
   assert.doesNotMatch(aim("D", {}), /class="was"/);
   // Militia sweep suppresses the riot and leaves the revolt.
   const sweep = aim("D", { cell: "N0" });
@@ -87,8 +87,8 @@ test("aiming an order previews its effect on the map", () => {
     sweep,
     /class="was"><span class="incident">2<\/span><span class="incident">3<\/span><\/span> → <span class="now">Revolt</,
   );
-  assert.match(sweep, /Reedbank, [^"]*\(after this order: 1 revolt\)/);
-  // Restore public order moves the riot to North Ford.
+  assert.match(sweep, /Liuwan, [^"]*\(after this order: 1 revolt\)/);
+  // Restore public order moves the riot to Beisui.
   const moved = aim("E", { cell: "N0", dest: "N1" });
   assert.match(moved, /class="now">Revolt</);
   assert.match(moved, /class="was">Quiet<\/span> → <span class="now">Riot</);
@@ -99,27 +99,27 @@ test("aiming an order previews its effect on the map", () => {
 test("tax collection previews Outbreaks, escalation and new petitions", () => {
   const s = initRun();
   s.phase = "Threat";
-  // Period 1 collects in North Ford, West Weir and East Mill, escalates
-  // Pine Gate, South Fen and Clay Bank, and brings petitions to the third group.
+  // Period 1 collects in Beisui, Shenqiao and Luojia, escalates
+  // Songguan, Nandang and Taxia, and brings petitions to the third group.
   s.threats = [[], [2], [1], [], [], [], [], [], []];
   s.presence = [0, 1, 0, 0, 1, 0, 0, 0, 0];
   const { board } = view(s, legalActions(s), {});
-  // The riot at North Ford breaks through and its official is lost.
-  assert.match(board, /node [^"]*\berupts\b[^>]*aria-label="North Ford/);
+  // The riot at Beisui breaks through and its official is lost.
+  assert.match(board, /node [^"]*\berupts\b[^>]*aria-label="Beisui/);
   assert.match(
     board,
-    /North Ford[^"]*breaks through at collection: \+1 Censure, one official lost/,
+    /Beisui[^"]*breaks through at collection: \+1 Censure, one official lost/,
   );
   assert.match(board, /class="adding">−1</);
-  // Pine Gate escalates from a petition to a riot as well.
+  // Songguan escalates from a petition to a riot as well.
   assert.match(
     board,
-    /Pine Gate, Escalation, 1 petition \(after collection: 1 petition, 1 riot\)/,
+    /Songguan, Escalation, 1 petition \(after collection: 1 petition, 1 riot\)/,
   );
   // A new petition arrives next to the unrest.
   assert.match(
     board,
-    /Reedbank, New petitions, quiet \(after collection: 1 petition\)/,
+    /Liuwan, New petitions, quiet \(after collection: 1 petition\)/,
   );
   // The legend explains the incident numbers.
   assert.match(board, /incident-key/);
@@ -142,7 +142,7 @@ test("the handbook, counters and order cards share court terminology", () => {
     "Redirect petitioners",
     "Restore public order",
     "Request imperial assistance",
-    "Secure the township",
+    "Secure the town",
   ];
   for (const name of names) {
     assert.ok(html.includes(name));
@@ -158,16 +158,16 @@ test("older memorials show the same official report and actual transfer as new o
   const text = memorialText("Disperse bandits → Reedbank → North Ford");
   assert.deepEqual(
     text,
-    memorialText("Restore public order → Reedbank → North Ford"),
+    memorialText("Restore public order → Liuwan → Beisui"),
   );
   assert.equal(text.title, "Restore public order");
-  assert.equal(text.route, "Reedbank → North Ford");
+  assert.equal(text.route, "Liuwan → Beisui");
   assert.equal(
     text.report,
-    "Public order has been restored at Reedbank. The inhabitants have returned to their customary occupations.",
+    "Public order has been restored at Liuwan. The inhabitants have returned to their customary occupations.",
   );
   assert.equal(
-    memorialText("Escort petitioners → Pine Gate").title,
+    memorialText("Escort petitioners → Songguan").title,
     "Redirect petitioners",
   );
   assert.match(memorialText("Tax collection").report, /held firm/);

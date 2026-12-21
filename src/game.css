@@ -542,3 +542,52 @@
   .mode { padding-block: 6px; }
   .mode .illustration { width: clamp(41px, 5.45svh, 66px); }
 }
+
+/* Place names are short in the two paintings. The gazetteer keeps the
+   characters, reading and local history together with the roads and taxes. */
+.gazetteer-link {
+  position: relative;
+  pointer-events: auto;
+  min-height: 44px;
+  font: inherit;
+  padding: 0;
+  text-shadow: inherit;
+  letter-spacing: inherit;
+}
+.district-script {
+  font: 600 .8em/1.2 "Songti TC","Noto Serif CJK TC",serif;
+  color: #8b2b18;
+  letter-spacing: .075em;
+  margin-left: .25em;
+}
+.map-heading .district-script {
+  font-size: .74em;
+  text-shadow: 0 0 .2em #fff8db,0 0 .35em #fff2d2;
+}
+.cartouche .district-script { font-size: .92em; }
+.district-head { margin-bottom: 16px; }
+.district-head .overline { margin-bottom: 5px; }
+.district-head .district-script { font-size: 14px; }
+.entry h3 { font-size: 24px; }
+.entry-sound { font-size: 14px; font-weight: 600; color: var(--accent); margin-top: 3px; }
+.entry .entry-record { font: italic 17px/1.42 Georgia,serif; margin-bottom: 9px; }
+#body .foot + .entry { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+.map-heading h2 { position: relative; isolation: isolate; }
+.map-heading h2::before {
+  content: "";
+  position: absolute;
+  inset: -10% -14%;
+  background: radial-gradient(ellipse,#fff1cce0 25%,#fff0d090 48%,transparent 71%);
+  z-index: -1;
+}
+@container (max-width: 390px) {
+  .gazetteer-link { top: -5px; padding-top: 10px; }
+}
+@container (max-width: 362px) {
+  .gazetteer-link { top: -9px; padding-top: 18px; }
+}
+@media (min-width: 881px) and (max-width: 1150px) {
+  #app .brand h1 { font-size: 23px; white-space: nowrap; }
+  .metric { gap: 7px; padding-inline: 1vw; white-space: nowrap; }
+  nav button span { display:none; }
+}

@@ -105,12 +105,12 @@ export function viewSwitch(layer) {
 
 export function landscape(grid, layer) {
   return `<div class="landscape ${layer}"><div class="map-paper register">
-    <div class="map-heading"><h2>Sedgewater County</h2>
+    <div class="map-heading"><h2><button class="gazetteer-link" data-cmd="towns" aria-label="Jianze Xian, open district gazetteer">Jianze Xian <span class="district-script" lang="zh-Hant">蒹澤縣</span></button></h2>
       <details class="map-key"><summary>${icon("book-open")} Map key</summary>
         <div><p class="overline">Incident strength</p>${legend()}
         <p>${icon("official")} Officials &nbsp; ${icon("wall")} Containment</p>
         <p>× counts incidents. + and − show the effects of your plan.</p>
-        <button data-cmd="towns">Township register ${icon("chevron-right")}</button></div>
+        <button data-cmd="towns">District gazetteer ${icon("chevron-right")}</button></div>
       </details>
     </div>
     ${grid}</div>
