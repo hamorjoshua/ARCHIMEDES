@@ -13,6 +13,11 @@
 </head>
 
 <body>
+    <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+      <defs><filter id="market-ink" color-interpolation-filters="sRGB">
+        <feComponentTransfer><feFuncA type="linear" slope="1.85" intercept="-.85"/></feComponentTransfer>
+      </filter></defs>
+    </svg>
     <div id="app">
       <header></header>
       <main>
@@ -31,7 +36,7 @@
       <p class="overline">Office handbook</p><h3>02 · County Register</h3>
       <section><h3>The commission</h3>
         <p>The court has proclaimed the Great Pacification. The Emperor has commissioned <i>The Atlas of Perfect Harmony</i> to record the peace His Majesty has brought to the realm. As magistrate of Sedgewater, you have ten periods to secure Certification for your county’s entry.</p>
-        <p>Merit is the court’s recognition of your service in the Great Pacification. As your Merit rises, the court gives greater weight to your account. You win when the court checks the Atlas and finds no unrest in it. The County map and Tax calendar show actual conditions. The Atlas shows your last confirmed position as it will appear at court.</p></section>
+        <p>Merit is the court’s recognition of your service in the Great Pacification. As your Merit rises, the court gives greater weight to your account. You win when the court checks the Atlas and finds no unrest in it. The County Register and Tax calendar show actual conditions. The Atlas shows your last confirmed position as it will appear at court.</p></section>
       <section><h3>The county at appointment</h3>
         <p>Read the nine townships across the map, north to south, in register order. Roads connect immediate horizontal and vertical neighbours. The County Seat also has a direct road to every township, including the four corners. Range includes the starting township.</p>
         <p>One official begins at the County Seat. Reedbank and Elm Ferry each have a riot, and Pine Gate has a petition. All other townships are quiet. The Treasury, Merit, Censure and Containment start at zero in period one. Every term opens with this same register and order roster.</p></section>
@@ -45,7 +50,7 @@
         <p>Select any number of ready orders within the daily allowance and the treasury balance, including none. Select them in dispatch order. Pay their total cost now. You may reserve one selected order for evening dispatch. It still costs cash and counts toward the daily allowance. You must issue <i>Post constables</i> and <i>Secure the township</i> before collection.</p></section>
       <section><h3>3. Dispatch orders</h3>
         <p>Aim each morning order in sequence, counting roads from an official. After use it is spent until the accounts are settled. If an order has no township in range, file it unused and spend it. Check for Certification after each order, including an evening dispatch.</p>
-        <p>On the County map, the markers under each township show unrest. A flame ×3 records three riots. Suppression removes incidents according to their strength. A petition costs 1, a riot 2 and an open revolt 3. Apply Suppression to the strongest incident the order can put down, then use any points left. Partial Suppression does not carry over. Putting down a riot earns +1 Merit, a revolt +2. Moving unrest earns only the order’s stated Merit.</p>
+        <p>On the County Register, the markers under each township show unrest. A flame ×3 records three riots. Suppression removes incidents according to their strength. A petition costs 1, a riot 2 and an open revolt 3. Apply Suppression to the strongest incident the order can put down, then use any points left. Partial Suppression does not carry over. Putting down a riot earns +1 Merit, a revolt +2. Moving unrest earns only the order’s stated Merit.</p>
         <h4>Orders on hand at appointment</h4><dl>
         <dt>A · Post constables · 1 cash</dt><dd>Add 2 Containment within one road.</dd>
         <dt>B · Arrest agitators · 1 cash</dt><dd>Suppress 1 within one road. Report +1 Merit.</dd>
@@ -66,14 +71,14 @@
         <p>If an order was reserved, choose its target now from the county as it stands after collection. <span data-held-range>Count roads from officials still posted after collection.</span> Dispatch it, spend it and check for Certification. All Containment and eligibility for the bonus then expire. Advance one period. If period ten closes without Certification, your term expires.</p></section>
       <section><h3>Certification of the Atlas</h3>
         <p>Each award of Merit pairs the County register with the memorial sent to court. Open Memorials from the menu to compare them and reread the Secretariat’s instructions.</p>
-        <p>On the Atlas, petitioners gather before an official, smoke rises over a riot and red banners mark a revolt. The Secretariat’s current instruction determines which incidents appear.</p>
+        <p>In the County Register, people bring petitions to officials, fires mark riots and red banners mark revolts. The Atlas shows each gathering in the same place. As Merit rises the court paints some of these scenes as peaceful occasions. These still count as unrest in the county. Use Compare to inspect either painting by township.</p>
         <dl>
           <dt>0–5 Merit · Faithful Survey</dt><dd>All unrest appears. Every township must be quiet for Certification.</dd>
-          <dt>6–11 Merit · Evidence of Good Government</dt><dd>Petitions no longer appear. Riots and revolts still count.</dd>
-          <dt>12–17 Merit · Matters of Local Administration</dt><dd>Only revolts appear.</dd>
+          <dt>6–11 Merit · Evidence of Good Government</dt><dd>The court counts only riots and revolts as unrest.</dd>
+          <dt>12–17 Merit · Matters of Local Administration</dt><dd>Only revolts count as unrest.</dd>
           <dt>18+ Merit · Imperial Exemplary County</dt><dd>The county receives Certification regardless of unrest.</dd>
         </dl>
-        <p>Crossing 6 and 12 earns one string of cash each, once per threshold. Unrest absent from the Atlas can still escalate or cause an Outbreak in the County.</p></section>
+        <p>Crossing 6 and 12 earns one string of cash each, once per threshold. Unrest discounted by the court can still escalate or cause an Outbreak in the County.</p></section>
     </template>
     <script type="module" src="./src/ui.js"></script>
     <script type="module" src="./src/pwa.js"></script>

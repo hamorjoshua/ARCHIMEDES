@@ -516,7 +516,7 @@ button#close { font-size: 17px; }
   .metric em { font-size: 13px; }
   .metric .icon { font-size: clamp(15px, 4.5vw, 24px); }
   #game { display: block; }
-  .table { height: clamp(405px, 100vw, 620px); position: relative; top: 0; }
+  .table { height: calc(min(100vw, 700px) + 59px); position: relative; top: 0; }
   .planner {
     min-height: 0;
     border-left: 0;

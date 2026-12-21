@@ -45,15 +45,6 @@ function compact(tiers) {
     .join("");
 }
 
-function roof(tiers, erupts) {
-  return `<span class="building">
-    ${tiers.includes(2) ? '<span class="smoke"><i></i><i></i><i></i></span>' : ""}
-    ${tiers.includes(3) ? '<span class="standard"></span>' : ""}
-    <span class="front"></span>
-    ${erupts ? '<svg class="tear" viewBox="0 0 60 100"><path d="M19 0 37 32 30 43 48 63 27 74 34 100 15 73 34 61 21 44 29 32Z"/></svg>' : ""}
-  </span>`;
-}
-
 export function facade({ n, s, after, adding, event, glyph, layer, erupts }) {
   const tiers = s.threats[n];
   const count = s.presence[n],
@@ -87,7 +78,7 @@ export function facade({ n, s, after, adding, event, glyph, layer, erupts }) {
     ? `<span class="rupture">${icon("triangle-alert")} Outbreak</span>`
     : "";
   return {
-    body: `${roof(tiers, erupts)}
+    body: `
       ${alert || calendar}
       <span class="station">${townships[n]}</span>
       <span class="unrest">${markers(tiers, next)}${status}</span>${detail}`,
@@ -100,20 +91,20 @@ export function facade({ n, s, after, adding, event, glyph, layer, erupts }) {
 
 export function viewSwitch(layer) {
   const tabs = [
-    ["county", "map", "County map"],
+    ["county", "map", "Register"],
     ["calendar", "calendar", "Tax calendar"],
     ["atlas", "scroll-text", "Atlas"],
   ];
-  return `<div class="views" role="group" aria-label="Map view">${tabs
+  return `<div class="map-tools"><div class="views" role="group" aria-label="Map view">${tabs
     .map(
       ([key, glyph, label]) =>
         `<button data-view="${key}" aria-pressed="${layer === key}">${icon(glyph)}${label}</button>`,
     )
-    .join("")}</div>`;
+    .join("")}</div><button data-cmd="enlarge" aria-label="Compare paintings" title="Compare paintings">${icon("scan")}<span>Compare</span></button></div>`;
 }
 
 export function landscape(grid, layer) {
-  return `<div class="landscape ${layer}">
+  return `<div class="landscape ${layer}"><div class="map-paper register">
     <div class="map-heading"><h2>Sedgewater County</h2>
       <details class="map-key"><summary>${icon("book-open")} Map key</summary>
         <div><p class="overline">Incident strength</p>${legend()}
@@ -122,7 +113,7 @@ export function landscape(grid, layer) {
         <button data-cmd="towns">Township register ${icon("chevron-right")}</button></div>
       </details>
     </div>
-    ${grid}
+    ${grid}</div>
     ${viewSwitch(layer)}
   </div>`;
 }

@@ -30,7 +30,7 @@ export const guide = [
   ],
   [
     "Report to court",
-    "Suppressing a riot earns 1 Merit, a revolt 2. Some orders earn Merit on dispatch even if nothing changes. At 6 Merit petitions disappear from the Atlas, at 12 riots disappear, and at 18 revolts disappear. All three can still grow in the County. The court checks for Certification after each dispatch and each Containment award. You win if the Atlas shows no unrest.",
+    "Suppressing a riot earns 1 Merit, a revolt 2. Some orders earn Merit on dispatch even if nothing changes. The court paints petitions as signs of good government from 6 Merit, riots as peaceful work or festivities from 12, and revolts as ceremonies from 18. Use Compare to inspect the same township in both paintings. All three can still grow in the County. The court checks for Certification after each dispatch and each Containment award. You win if the Atlas shows no unrest.",
   ],
 ];
 const tiles = {
@@ -644,7 +644,7 @@ export function countyBoard(
   // Collection stops as soon as the game ends. Only preview the Outbreaks
   // the engine actually resolves, in the calendar's register order.
   let marks = after && s.phase === "Threat" ? after.scars - s.scars : 0;
-  const grid = map((n) => {
+  const grid = map(s, (n) => {
     const node = "N" + n;
     const [event, glyph] = calendarEvent(n, s.turn);
     const erupts =

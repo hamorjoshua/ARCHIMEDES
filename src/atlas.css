@@ -1,34 +1,41 @@
-/* The illustrated sheet keeps its own proportions. Controls sit on the
-   mounting, outside the image, even when the County map would be portrait. */
-.atlas {
-  container-type: size;
+/* One square, one camera. The tabs never consume space inside the paper. */
+.landscape {
   position: absolute;
   inset: 0;
+  container-type: size;
   display: grid;
-  align-content: center;
-  grid-template-rows: auto 75px;
-  place-items: center;
-  background: var(--texture), radial-gradient(#617668, #263d36);
+  grid-template-rows: minmax(0,1fr) 59px;
+  justify-items: center;
+  align-items: center;
+  background: var(--texture), radial-gradient(ellipse, #617668, #162e2e);
   background-blend-mode: soft-light;
-  box-shadow: inset 0 0 30px #111e1f8c;
-  padding: 12px 12px 0;
-}
-.painting {
-  position: relative;
+  box-shadow: inset 0 0 25px #10191188;
   isolation: isolate;
+  padding: 9px 9px 0;
+}
+.map-paper {
+  width: min(100cqw, 100cqh - 59px);
+  aspect-ratio: 1;
+  position: relative;
   container-type: inline-size;
-  aspect-ratio: 4/3;
-  width: min(100cqw, (100cqh - 75px) * 4 / 3);
-  background: #efd5a5 url("./art/atlas.webp") center / cover;
-  box-shadow: 0 0 0 2px #725126, 0 0 0 4px #d9ba7a, 0 0 0 5px #533c20, 0 5px 18px #0006;
+  box-shadow: 0 0 0 1px #513511, 0 0 0 3px #d1af77, 0 0 0 4px #67481f, 0 3px 12px #0006;
 }
-.painting::after {
-  content: "";
+.register, .imperial {
+  background: #efdcba url("./art/sedgewater.webp") 0 0/200% 100% no-repeat;
+}
+.imperial { background-position: 100% 0; }
+.figure {
+  display: block;
   position: absolute;
-  inset: 1cqw;
-  border: max(3px, .36cqw) double #76512ba1;
   pointer-events: none;
+  background: center/300% 300% no-repeat;
+  aspect-ratio: 3/2;
 }
+.figure.village { background-image: url("./art/village.webp"); }
+.figure.road { background-image: url("./art/road.webp"); }
+.figure.court { background-image: url("./art/court.webp"); }
+/* Suppress the translucent paper wash in the market illustration. */
+.figure.market { background-image: url("./art/market.webp"); filter: url(#market-ink); }
 .inscription, .cartouche {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -36,23 +43,20 @@
   color: #352619;
 }
 .inscription {
-  font: italic 600 max(10px, 1.75cqw)/1.1 Georgia, serif;
+  font: italic 600 clamp(10px,2.6cqw,19px)/1.1 Georgia,serif;
   text-shadow: 0 0 .25em #fff7d6, 0 0 .12em #fff4c8;
 }
 .inscription::before {
   content: "";
   position: absolute;
-  inset: -35% -36%;
-  background: radial-gradient(ellipse, #fff0cdea 24%, #ffefcaaa 44%, transparent 71%);
+  inset: -40% -35%;
+  background: radial-gradient(ellipse, #ffefd3ed 24%, #ffeec5a8 44%, transparent 71%);
   z-index: -1;
 }
 .cartouche {
   left: 50%;
-  top: 92%;
-  display: flex;
-  align-items: center;
-  gap: .5em;
-  font: 530 2.45cqw/1 var(--serif);
+  top: 94%;
+  font: 530 max(12px, 2.5cqw)/1 var(--serif);
   letter-spacing: .015em;
   padding: .3em .58em;
   border: .3cqw double #805228;
@@ -60,85 +64,130 @@
   background: var(--texture), #f6e2b2ed;
   background-blend-mode: multiply;
 }
-.cartouche img { width: 1.4em; mix-blend-mode: multiply; rotate: -4deg; }
-.gathering {
-  position: absolute;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: end;
-  filter: sepia(.2) saturate(.97);
-}
-.vignette {
-  display: block;
-  width: 11cqw;
-  aspect-ratio: 1;
-  background: url("./art/scenes.webp") 0 0/300% 100% no-repeat;
-}
-.vignette.riot { background-position: 50% 0; }
-.vignette.revolt { background-position: 100% 0; }
-.gathering:has(:nth-child(2)) .vignette { width: 10cqw; }
-.gathering:has(:nth-child(3)) .vignette { width: 8cqw; }
-.vignette + .vignette { margin-left: -1cqw; }
-.atlas-tools {
+.map-tools {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 6px;
+  width: 100%;
 }
-.atlas .views { position: static; transform: none; }
-.atlas-tools > button {
-  color: var(--gold);
-  border: 1px solid;
-  border-radius: 4px;
+.map-tools > button {
+  border-radius: 3px;
+  border: 1px solid #bd9e64;
   background: #172e2e;
+  color: #fff2cf;
+  font-size: 13px;
 }
-.atlas-tools > button:hover { color: white; }
+.map-tools > button .icon { color: var(--gold); margin-right: .35em; }
 .table:has(.atlas) + .planner .foot { margin-bottom: 16px; }
 .levels { border-top: 1px solid var(--line); }
 .levels span { font: 530 14px var(--serif); min-width: 80px; }
 .levels li { padding-inline: 10px; line-height: 1.25; }
 .levels small { display: block; font-weight: 450; margin-top: 3px; }
 .merit-note { font-size: 14px; }
-.atlas-key .omitted i { filter: grayscale(1); opacity: .45; }
-dialog:has(.painting) {
-  width: min(97vw, 1488px);
-  max-width: 97vw;
-  max-height: 97svh;
-}
-#body:has(.painting) { overflow: auto; padding: 7px; }
-#body .painting { width: max(1100px, 100%); }
-/* On portrait tablets let the whole painting use the width of the page. */
-@media (min-width: 881px) and (orientation: portrait) {
-  #game:has(.atlas) { display: block; }
-  .table:has(.atlas) { position: relative; top: 0; height: calc(75vw + 69px); }
-  .table:has(.atlas) + .planner {
-    min-height: 0;
-    border-left: 0;
-    border-top: 5px double #856231;
-  }
-  .table:has(.atlas) + .planner .content { width: 620px; margin-inline: auto; }
-}
-@media (max-width: 880px) {
-  .table:has(.atlas) { height: calc(75vw + 54px); }
-  .atlas { grid-template-rows: minmax(0, 1fr) 58px; padding: 8px 8px 0; }
-  .atlas .painting { width: 100%; }
-  .atlas-tools { gap: 6px; }
-  .atlas-tools > button { min-width: 38px; min-height: 38px; }
-  .cartouche { font-size: max(12px, 2.5cqw); }
-  .inscription { font-size: clamp(10px, 2.6cqw, 15px); }
-}
-
 .atlas-key {
-  display: flex;
-  justify-content: space-around;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
   text-align: center;
-  color: var(--muted);
   font: 540 14px var(--serif);
   margin: 10px 0 14px;
 }
-.atlas-key .vignette {
-  width: 62px;
+.atlas-key .figure {
+  position: relative;
+  width: min(96px,100%);
   margin: 0 auto 3px;
-  mix-blend-mode: multiply;
 }
+.atlas-key small { display: block; font: 12px DM,sans-serif; color: var(--muted); }
 .atlas-key + .tally { padding-top: 0; }
+@media (max-width: 880px) {
+  .landscape { padding: 5px 5px 0; }
+}
+@container (max-width: 515px) {
+  .map-tools > button { padding-inline: 1.8cqw; font-size: 12px; }
+  .map-tools > button .icon { display: none; }
+}
+@container (max-width: 378px) {
+  .views button .icon { display: none; }
+  .views button { padding-inline: 2.5cqw; }
+}
+
+/* The inspection dialog uses the same crop for both views. */
+dialog:has(.comparison) {
+  width: min(96vw, max(350px, 96svh - 222px), 1080px);
+  max-width: 98vw;
+  max-height: 96svh;
+}
+dialog:has(.comparison) h2 { font-size: clamp(19px,5vw,26px); }
+#body:has(.comparison) { padding: 8px 12px 14px; }
+.inspection-tools { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; }
+.inspection-tools label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.inspection-tools input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.comparison select {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font: 530 17px var(--serif);
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 8px;
+}
+.pair {
+  position: relative;
+  aspect-ratio: 1;
+  touch-action: pan-y pinch-zoom;
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 0 0 1px #806637;
+}
+.leaf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.leaf.ink { clip-path: inset(0 calc(100% - var(--cut)) 0 0); }
+.leaf .page {
+  position: absolute;
+  width: var(--size);
+  aspect-ratio: 1;
+  top: var(--north);
+  left: var(--west);
+}
+.pair:not(.unsplit) .divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--cut);
+  width: 2px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px #42321f80;
+  pointer-events: none;
+}
+.split-tools { display: flex; align-items: center; gap: 6px; }
+.split-tools button { color: var(--accent); font-size: 14px; }
+.split-tools input { min-width: 0; height: 44px; flex: 1; accent-color: var(--accent); }
+.pair-caption { border-top: 1px solid var(--line); font-size: 14px; padding-top: 7px; }
+.pair-caption b { font: 570 15px var(--serif); margin-right: .45em; }
+
+dialog:has(.spread) { width: min(96vw, max(600px, 192svh - 420px), 1600px); }
+.spread .pair, .spread .pair-caption {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.spread .pair { cursor: default; touch-action: auto; aspect-ratio: auto; box-shadow: none; }
+.spread .leaf {
+  position: relative;
+  aspect-ratio: 1;
+  box-shadow: 0 0 0 1px #806637;
+}
+.spread .ink { clip-path: none; order: -1; }
+.spread .divider, .spread .split-tools { display: none; }
+.spread .pair-caption { text-align: center; border: 0; padding-top: 11px; }
+.spread .pair-caption b { display: block; margin: 0; }

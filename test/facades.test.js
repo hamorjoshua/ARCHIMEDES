@@ -31,12 +31,12 @@ test("the Atlas shows only the current report and preserves pending appointments
   };
   const render = (layer) => view(s, legalActions(s), draft, layer);
   const county = render("county");
-  assert.match(county.board, /class="smoke"/);
+  assert.match(county.board, /data-column="0" data-tier="2"/);
   assert.match(county.board, /1 to be appointed/);
   const report = render("atlas");
-  assert.match(report.board, /Reedbank, 1 revolt/);
-  assert.match(report.board, /class="vignette revolt"/);
-  assert.doesNotMatch(report.board, /class="smoke"|data-plan=|to be appointed/);
+  assert.match(report.board, /Reedbank, Silk market, 1 revolt/);
+  assert.match(report.board, /data-column="1" data-tier="3"/);
+  assert.doesNotMatch(report.board, /data-column="0"|data-plan=|to be appointed/);
   assert.deepEqual(render("calendar").action, county.action);
   assert.deepEqual(render("county"), county);
 });
@@ -49,10 +49,10 @@ test("omitted riots still cause Outbreaks and cost officials during collection",
   s.presence[1] = 1;
   const actions = legalActions(s);
   const report = view(s, actions, {}, "atlas");
-  assert.match(report.board, /North Ford, quiet/);
-  assert.doesNotMatch(report.board, /class="tear"/);
+  assert.match(report.board, /North Ford, Grain delivery/);
+  assert.doesNotMatch(report.board, /class="rupture"|data-column="1" data-tier="2"/);
   const actual = view(s, actions, {});
-  assert.match(actual.board, /class="tear"/);
+  assert.match(actual.board, /class="rupture"/);
   assert.match(actual.board, /North Ford[^"]*one official lost/);
   assert.equal((actual.board.match(/class="event-tag /g) || []).length, 8);
 });
@@ -82,7 +82,7 @@ test("Outbreak previews stop when the first Outbreak ends the term", () => {
   s.scars = 4;
   s.threats[1] = s.threats[3] = s.threats[5] = [2];
   const { board } = view(s, legalActions(s), {});
-  assert.equal((board.match(/class="tear"/g) || []).length, 1);
+  assert.equal((board.match(/class="rupture"/g) || []).length, 1);
   assert.match(board, /North Ford[^"]*breaks through/);
   assert.doesNotMatch(board, /West Weir[^"]*breaks through/);
 });
@@ -94,19 +94,20 @@ test("the painting shows local scenes without counters or game pieces", () => {
   assert.equal((art.match(/role="img"/g) || []).length, 9);
   assert.doesNotMatch(art, /button|badge|station|class="roads"|data-plan/);
   assert.match(art, /Reedbank, 1 petition, 2 riots, 1 revolt/);
-  assert.equal((art.match(/vignette riot/g) || []).length, 2);
-  assert.equal((art.match(/vignette petition/g) || []).length, 2);
-  assert.equal((art.match(/vignette revolt/g) || []).length, 1);
+  assert.equal((art.match(/data-column="1" data-tier="2"/g) || []).length, 2);
+  assert.equal((art.match(/data-column="1" data-tier="1"/g) || []).length, 2);
+  assert.equal((art.match(/data-column="1" data-tier="3"/g) || []).length, 1);
   s.meter = 6;
   assert.doesNotMatch(painting(s), /petition/);
-  assert.match(painting(s), /vignette riot/);
+  assert.match(painting(s), /Reedbank, Rice distribution, 2 riots, 1 revolt/);
   s.meter = 12;
   assert.doesNotMatch(painting(s), /petition|riot/);
-  assert.match(painting(s), /vignette revolt/);
+  assert.match(painting(s), /Reedbank, Rice distribution, Silk market, 1 revolt/);
   s.meter = 18;
   const certified = painting(s);
-  assert.doesNotMatch(certified, /vignette/);
-  assert.equal(
+  assert.doesNotMatch(certified, /data-column="1"|petition|riot|revolt/);
+  assert.equal((certified.match(/data-column="2"/g) || []).length, 5);
+  assert.notEqual(
     certified,
     painting({ ...s, meter: 4, threats: s.threats.map(() => []) }),
   );

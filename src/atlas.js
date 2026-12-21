@@ -1,7 +1,6 @@
 import { atlasLevel, recorded } from "./rules.js";
-import { townships, unrest } from "./map.js";
+import { account, figures, kinds, sites } from "./scenes.js";
 import { viewSwitch } from "./facades.js";
-import { icon } from "./pieces.js";
 
 export const meritDefinition =
   "Merit is the court’s recognition of your service in the Great Pacification. As your Merit rises, the court gives greater weight to your account.";
@@ -20,14 +19,14 @@ export const standards = [
     name: "Evidence of Good Government",
     decree:
       "The willingness of the common people to petition their magistrate demonstrates their confidence in imperial justice. Such gatherings shall be depicted accordingly.",
-    effect: "Petitions no longer appear.",
+    effect: "Only riots and revolts count as unrest.",
   },
   {
     range: "12–17",
     name: "Matters of Local Administration",
     decree:
       "Disturbances of a local character fall within the ordinary duties of county administration. Their inclusion would misrepresent the condition of the realm.",
-    effect: "Only revolts appear.",
+    effect: "Only revolts count as unrest.",
   },
   {
     range: "18+",
@@ -42,59 +41,26 @@ export const tierGoal = (s) => `${standard(s).name} · ${standard(s).effect}`;
 export const observed = (tiers, meter) =>
   tiers.filter((t) => recorded(t, meter));
 
-// Positions on the painted sheet, in register order. The captions sit in
-// clearings above the landmarks and the figures gather on the roads below.
-const sites = [
-  // caption x, y, scene x, ground line
-  [18, 18, 26, 34],
-  [50, 12, 49, 32],
-  [80, 17, 78, 36],
-  [15, 40, 21, 56],
-  [49, 37, 49, 59],
-  [84, 39, 79, 57],
-  [19, 66, 27, 80],
-  [47, 63, 51, 81],
-  [79, 63, 75, 79],
-];
-const scenes = ["", "Petition", "Riot", "Revolt"];
-const vignette = (t) => `<i class="vignette ${scenes[t].toLowerCase()}"></i>`;
-
 export function atlasKey(s) {
-  return `<div class="atlas-key">${[1, 2, 3]
-    .map((t) => {
-      const omitted = !recorded(t, s.meter);
-      return `<span class="${omitted ? "omitted" : ""}">${vignette(t)}${scenes[t]}</span>`;
-    })
-    .join("")}</div>`;
+  return `<div class="atlas-key">${kinds.map((name, i) => {
+    const visible = recorded(i+1, s.meter);
+    const subject = ["Good government", "Local affairs", "Ceremony"][i];
+    return `<span><i aria-hidden="true" class="figure village"
+      style="background-position:${visible ? 50 : 100}% ${i*50}%"></i>
+      ${name}<small>${visible ? "Recorded" : subject}</small></span>`;
+  }).join("")}</div>`;
 }
 
 export function painting(s) {
-  const towns = sites
-    .map(([x, y, road, ground], i) => {
-      const tiers = observed(s.threats[i], s.meter);
-      // One scene per kind, with exact counts in the accessible description.
-      const figures = [1, 2, 3]
-        .filter((t) => tiers.includes(t))
-        .map(vignette)
-        .join("");
-      return `<div role="img" aria-label="${townships[i]}, ${unrest(tiers)}">
-      <span class="inscription" style="left:${x}%;top:${y}%">${townships[i]}</span>
-      ${figures ? `<span class="gathering" style="left:${road}%;bottom:${100 - ground}%">${figures}</span>` : ""}
-    </div>`;
-    })
-    .join("");
-  return `<div class="painting" role="group" aria-label="Sedgewater County, The Atlas of Perfect Harmony">
-    ${towns}
-    <div class="cartouche" aria-hidden="true">Sedgewater County<img src="./icon-192.png" alt=""></div>
+  const towns = sites.map(({name,sign:[x,y]}, i) =>
+    `<span role="img" class="inscription" aria-label="${name}, ${account(s, i, true)}"
+      style="left:${x}%;top:${y}%">${name}</span>`).join("");
+  return `<div class="map-paper imperial" role="group" aria-label="Sedgewater County, The Atlas of Perfect Harmony">
+    ${figures(s,true)}${towns}
+    <div class="cartouche" aria-hidden="true">Sedgewater County</div>
   </div>`;
 }
 
 export function atlas(s) {
-  return `<div class="atlas">
-    ${painting(s)}
-    <div class="atlas-tools">
-      ${viewSwitch("atlas")}
-      <button data-cmd="enlarge" aria-label="Enlarge painting" title="Enlarge painting">${icon("scan")}</button>
-    </div>
-  </div>`;
+  return `<div class="landscape atlas">${painting(s)}${viewSwitch("atlas")}</div>`;
 }

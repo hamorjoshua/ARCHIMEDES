@@ -1,74 +1,48 @@
-/* The board is a single painting. Scale the sprites using both dimensions,
-   leaving space between each row for the painted signs and counters. */
-.landscape, .terrain, .map {
-  position: absolute;
-  inset: 0;
-}
-.landscape {
-  container-type: size;
-  overflow: hidden;
-  background: #f1d79b;
-  isolation: isolate;
-}
-.landscape::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: url("./art/valley.webp") center/100% 100% no-repeat;
-  filter: saturate(.81) brightness(1.03);
-}
+/* The register is a square survey. Labels sit above the landmarks,
+   leaving the roads and the people in front of each building visible. */
+.map { position: absolute; inset: 0; }
 .map-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   position: absolute;
-  inset: 0 0 auto;
-  padding: clamp(15px, 3cqh, 34px) 3.3cqw 6cqh;
-  background: linear-gradient(#f8eaccde, #fff0ca73 55%, transparent);
+  inset: 0 2.8% auto;
+  height: max(40px,9%);
   z-index: 3;
   pointer-events: none;
 }
 .map-heading h2 {
-  font-size: clamp(23px, 3.1cqw, 39px);
-  text-shadow: 0 1px 2px #ffefce, 0 0 12px #fff1ce, 1px 1px 4px #fff5dc;
-  font-weight: 570;
+  font-size: clamp(18px, 4.6cqw, 34px);
+  text-shadow: 0 0 4px #fff4d8, 0 0 10px #ffefca;
+  font-weight: 590;
 }
 .map-key summary, .views {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 3px;
   background: #172e2ef7;
   color: #fff2cf;
   border: 1px solid #594221;
   box-shadow: inset 0 0 0 1px #e4c084, inset 0 0 0 3px #182f2e, inset 0 0 0 4px #b89b6870, 0 3px 8px #34281545;
-  border-radius: 5px;
+  border-radius: 4px;
 }
 .map-key summary {
   list-style: none;
-  padding-block: 5px;
+  min-height: 44px;
   font-size: 14px;
-  min-height: 39px;
-  padding-inline: 16px;
+  padding-inline: 14px;
 }
-.views {
-  position: absolute;
-  bottom: 2.8%;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 6px;
-  gap: 3px;
-}
+.views { padding: 3px; }
 .views button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 5px;
   white-space: nowrap;
-  padding: 8px clamp(10px, 2.2cqw, 36px);
-  font-size: clamp(13px, 1.5cqw, 16px);
+  padding: 4px clamp(5px, 2.2cqw, 24px);
+  font-size: clamp(12px, 2.9cqw, 15px);
   font-weight: 550;
-  min-height: clamp(39px, 5.3cqh, 49px);
   border-radius: 2px;
 }
 .views .icon, .map-key summary .icon { color: var(--gold); }
@@ -83,48 +57,25 @@
   width: 100%;
   height: 100%;
   fill: none;
-  transform: translateY(-2cqh);
-}
-.roads path {
-  vector-effect: non-scaling-stroke;
-  stroke-linecap: round;
-}
-.verge { stroke: #85582e6e; stroke-width: 8; }
-.trail { stroke: #f6d89b; stroke-width: 6; }
-.route { stroke: #784125; stroke-width: 2.5; stroke-dasharray: 2 7; }
-.node {
-  --size: min(19cqw, 21.2cqh);
-  position: absolute;
-  display: grid;
-  justify-items: center;
-  align-items: end;
-  width: max(var(--size), 116px);
-  height: calc(var(--size) * .67 + 15px);
-  transform: translate(-50%, -100%);
-  padding: 0;
-  font-size: clamp(14px, min(2.11cqw, 2.28cqh), 24px);
-  -webkit-tap-highlight-color: transparent;
-}
-.node.seat { --size: min(23cqw, 25.8cqh); }
-.building {
-  width: var(--size);
-  aspect-ratio: 376/252;
-  position: absolute;
-  bottom: .95em;
-}
-.front, .building::before {
-  content: "";
+  pointer-events: none;
   position: absolute;
   inset: 0;
-  pointer-events: none;
 }
-.front {
-  background: url("./art/towns.webp") var(--sprite)/300% 300% no-repeat;
-  filter: drop-shadow(0 2px 1px #41240754);
-}
-.building::before {
-  inset: 70% -12% -10%;
-  background: radial-gradient(closest-side, #472c0d8c, transparent);
+.roads path { stroke-linecap: round; }
+.trail { stroke: #ffefceba; stroke-width: .76; }
+.route { stroke: #754526d9; stroke-width: .32; stroke-dasharray: .42 .65; }
+.node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: start;
+  width: 30%;
+  height: 22%;
+  transform: translate(-50%, -1em);
+  padding: 0;
+  font-size: clamp(11px, 3cqw, 20px);
+  -webkit-tap-highlight-color: transparent;
 }
 .station {
   position: relative;
@@ -162,12 +113,10 @@
 .seat .station::before, .seat .station::after { background: #8b6023; }
 .unrest {
   display: flex;
-  align-items: center;
   justify-content: center;
   gap: 2px;
-  position: absolute;
-  top: calc(100% - 1px);
   white-space: nowrap;
+  margin-top: -1px;
 }
 .badge, .event-tag, .rupture {
   display: inline-flex;
@@ -191,7 +140,7 @@
 .fort { background: #304c69; color: #fff4d9; }
 .event-tag, .rupture {
   position: absolute;
-  top: 15%;
+  bottom: 4%;
   z-index: 1;
   border-radius: 3px;
   white-space: nowrap;
@@ -199,99 +148,48 @@
 .event-trending-up { color: #fff4d8; background: #963817; }
 .was { text-decoration: line-through; opacity: .8; }
 .incident + .incident::before { content: "·"; }
-.tear {
-  height: 95%;
-  position: absolute;
-  left: 28%;
-  top: 4%;
-  fill: #451b13;
-  stroke: #ffb841;
-  stroke-width: 2px;
-}
-.erupts .front { filter: drop-shadow(0 0 5px #a51500) drop-shadow(0 0 12px #ed471c); }
-.erupts .station { background: #7e1e12; color: #fff3cf; }
-.smoke { position: absolute; left: 28%; top: 27%; width: 11%; aspect-ratio: .8; }
-.smoke i {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  box-shadow: -.3em -.45em .2em #594534, .25em -.7em .25em #746252;
-  background: #493624;
-  filter: blur(2px);
-  opacity: .52;
-}
-.smoke i:nth-child(2) { transform: translate(10%, -58%) scale(1.2); opacity: .4; }
-.smoke i:nth-child(3) { transform: translate(55%, -120%) scale(1.4); opacity: .25; }
-.standard {
-  position: absolute;
-  top: -8%;
-  left: 65%;
-  width: 22%;
-  height: 50%;
-  border-left: 2px solid #44270f;
-}
-.standard::before {
-  content: "";
-  position: absolute;
-  inset: 2% 0 46%;
-  background: #ad2414;
-  border: 2px solid #dd812a;
-  clip-path: polygon(0 0,100% 8%,76% 52%,100% 100%,0 92%);
-}
-.map:has([data-plan]) .node:disabled, .node.beyond { filter: grayscale(.65); opacity: .6; }
+.map:has([data-plan]) .node:disabled, .node.beyond { filter: grayscale(.7); opacity: .64; }
 .node.chosen, .node.reach { z-index: 1; opacity: 1; filter: none; }
-.node.chosen .front, .node.reach .front {
-  filter: drop-shadow(0 0 3px #fffbc1) drop-shadow(0 0 9px #ffc146);
+.node.chosen .station, .node.reach .station, .erupts .station { background: #922818; color: #fff7da; }
+.node.chosen .station { outline: 2px solid #ffce78; }
+.node.chosen .station::before {
+  content: "✓";
+  transform: none;
+  background: none;
+  top: .34em;
+  left: .15em;
+  width: 1em;
 }
-.node.chosen .station, .node.reach .station { background: #9e311e; color: #fff8d7; }
 @media (hover: hover) {
   .views button[aria-pressed="false"]:hover { background: #ffffff14; }
   .map-key summary:hover { background: #32584c; }
-  .node:not(:disabled):hover .building { translate: 0 -4px; }
   .node:not(:disabled):hover .station { color: #fff7da; background: #8c321d; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .building { transition: translate .17s ease-out; }
-  .highlight .node[data-plan] .building { animation: bounce .5s alternate 2; }
+  .highlight .node[data-plan] .station { animation: bounce .5s alternate 2; }
   @keyframes bounce { to { translate: 0 -8%; } }
-  .smoke i { animation: rise 3.8s linear infinite; }
-  .smoke i:nth-child(2) { animation-delay: -1.3s; }
-  .smoke i:nth-child(3) { animation-delay: -2.6s; }
-  @keyframes rise {
-    0% { transform: translate(0, 20%) scale(.6); opacity: 0; }
-    28% { opacity: .65; }
-    72% { transform: translate(40%, -100%) scale(1.45); opacity: .35; }
-    100% { transform: translate(120%, -175%) scale(1.7); opacity: 0; }
-  }
 }
 .incident-key { display: flex; gap: 5px; flex-wrap: wrap; }
 .incident-key .badge { font-size: 12px; }
 @container (max-width: 680px) {
-  .node { --size: min(24cqw, 21cqh); font-size: clamp(12px, 3.08cqw, 15px); width: 28cqw; }
-  .node.seat { --size: min(29cqw, 24.5cqh); }
-  .station { min-width: 6em; padding-inline: .87em; }
+  .station { min-width: 5.9em; padding-inline: .84em; padding-block: .22em; }
   .seat .station { font-size: 1.03em; }
-  .station::before { left: .35em; }
-  .station::after { right: .35em; }
+  .station::before { left: .33em; }
+  .station::after { right: .33em; }
   .unrest, .badge { gap: 1px; }
   .badge, .event-tag, .rupture { font-size: 11px; padding: 2px 4px; }
-  .map-heading { padding: 9px 3cqw 5cqh; }
-  .map-heading h2 { font-size: clamp(20px, 5cqw, 26px); }
-  .map-key summary { min-height: 33px; font-size: 12px; padding: 3px 10px; }
-  .event-tag, .rupture { top: 5%; }
-  .views { bottom: 1.8%; padding: 4px; gap: 1px; }
-  .views button { font-size: clamp(11px, 2.9cqw, 14px); gap: 4px; padding-inline: 2cqw; min-height: 34px; }
-  .verge { stroke-width: 5; }
-  .trail { stroke-width: 4; }
-  .route { stroke-width: 1.8; stroke-dasharray: 1 5; }
+  .map-key summary { font-size: 12px; padding: 3px 10px; min-height: 30px; }
+  .map-key summary::after { content: ""; position: absolute; inset: -11px 0 -3px; }
   .unrest:has(> :nth-child(3)) .badge { padding-inline: 2px; }
 }
-@container (max-width: 365px) {
-  .event-tag, .rupture { top: 0; }
-  .station { font-size: 11px; }
-  .seat .station { font-size: 11px; }
-  .views button { font-size: 10.5px; gap: 2px; padding-inline: 1.5cqw; }
-  .map-key summary { padding-inline: 7px; }
+@container (max-width: 412px) {
+  .views { gap: 1px; }
+  .views button { padding-inline: 1.55cqw; gap: 3px; }
+}
+@container (max-width: 362px) {
+  .map-key summary { padding-inline: 6px; }
+  .map-heading { height: 10%; }
+  .badge, .event-tag, .rupture { font-size: 10px; padding: 1px 3px; }
 }
 /* Correspondence is part of the page, so the map stays usable while reading. */
 .instruction, .memorial {
@@ -559,42 +457,20 @@
   @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
 }
 .altered { outline: 2px solid #fff1b2; outline-offset: -2px; }
-.node.chosen .building::before {
-  content: "✓";
-  inset: -8% auto auto 50%;
-  z-index: 1;
-  color: #fff7de;
-  background: var(--accent);
-  width: 1.55em;
-  height: 1.55em;
-  display: grid;
-  place-content: center;
-  border-radius: 50%;
-  border: 2px solid #ffdf93;
-  box-shadow: 0 2px 3px #3519046b;
-  transform: translateX(-50%);
-}
-.calendar .chosen .building::before { inset: 38% 0 auto auto; transform: none; }
 @container (max-width: 680px) {
-  .node:nth-of-type(3n + 1) .town-note { left: 5%; }
-  .node:nth-of-type(3n) .town-note { right: 5%; }
-  .unrest { width: 29cqw; }
+  .node:nth-of-type(3n + 1) .town-note { left: 4%; }
+  .node:nth-of-type(3n) .town-note { right: 4%; }
   .unrest:has(> :nth-child(3)) .kind, .changing .kind { display: none; }
   .unrest:has(> :nth-child(4)) .badge { font-size: 10px; }
 }
 @container (max-width: 480px) {
   .unrest:has(> :nth-child(3)) .badge { padding-inline: 1px; font-size: 10px; }
-  /* Make space for three incident groups. Pins flank the building so
-     neither the township sign nor the calendar marker is covered. */
-  .unrest:has(> :nth-child(3)) :is(.post, .fort) {
-    position: absolute;
-    bottom: calc(100% + clamp(23px, 6.15cqw, 31px));
-  }
-  .unrest .post { left: 0; }
-  .unrest .fort { right: 0; }
   .unrest:has(.fort) .kind, .unrest:has(.adding) .kind { display: none; }
+  .unrest:has(> :nth-child(4)) {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
 }
-
 /* Orders are numbered edicts. Their seals match the handbook. */
 .roster { margin-top: 14px; }
 .roster summary { font-size: 13px; min-height: 38px; padding-block: 9px; }

@@ -9,8 +9,8 @@ import {
   observed,
   standard,
   standards,
-  painting,
 } from "./atlas.js";
+import { comparison, bindComparison } from "./compare.js";
 import { commission, instruction, memorialEntry } from "./court.js";
 import { icon, esc, status } from "./pieces.js";
 import {
@@ -109,7 +109,7 @@ function registry() {
 function tally() {
   const tiers = state.threats.flat();
   const seen = observed(tiers, state.meter).length;
-  return `<div class="tally"><div><b>${tiers.length}</b> Incidents in County</div><div><b>${seen}</b> In the Atlas</div></div>`;
+  return `<div class="tally"><div><b>${tiers.length}</b> County incidents</div><div><b>${seen}</b> Recorded by court</div></div>`;
 }
 
 function verdict() {
@@ -141,7 +141,7 @@ function atlasEntry() {
           `<li${standard(state) === row ? ' class="current" aria-current="true"' : ""}><span>${row.range} Merit</span><div>${row.name}<small>${row.effect}</small></div></li>`,
       )
       .join("")}</ol>
-    <p class="foot">The Atlas reflects your last confirmed move. You earn Certification when a check finds no unrest in the painting. Unrest in the County can still cause an Outbreak.</p>
+    <p class="foot">The Atlas reflects your last confirmed move. You earn Certification when a check finds no unrest in the painting. The court may depict unrest as a peaceful scene. It can still cause an Outbreak in the county.</p>
     <button class="primary" data-view="${previousLayer}">${icon("undo-2")} Return to plan</button>`;
 }
 
@@ -212,7 +212,7 @@ function render() {
   const page =
     notice +
     (done ? verdict() : inAtlas ? atlasEntry() : planner(p, result, caution));
-  game.innerHTML = `<section class="table" aria-label="${inAtlas ? "The Atlas of Perfect Harmony" : "County map and tax calendar"}">${p.board}</section>
+  game.innerHTML = `<section class="table" aria-label="${inAtlas ? "The Atlas of Perfect Harmony" : "County Register and tax calendar"}">${p.board}</section>
     <section class="planner" aria-label="${done ? "Verdict" : inAtlas ? "Atlas entry" : "Plan an instruction"}">
       <div class="content">${page}</div>
       ${registry()}
@@ -223,7 +223,7 @@ function render() {
     : inAtlas
       ? "The Atlas of Perfect Harmony. " + $(".tally").innerText
       : [
-          layer === "calendar" ? "Tax calendar" : "County map",
+          layer === "calendar" ? "Tax calendar" : "County Register",
           p.title,
           $(".prompt").textContent,
           result,
@@ -312,10 +312,8 @@ const commands = {
     );
   },
   enlarge() {
-    show("Sedgewater County", painting(state));
-    const panel = $("#body");
-    panel.scrollLeft = (panel.scrollWidth - panel.clientWidth) / 2;
-    panel.scrollTop = (panel.scrollHeight - panel.clientHeight) / 2;
+    show("Compare paintings", comparison(state));
+    bindComparison($("#body"), state);
   },
   towns() {
     show("Township register", townshipRegister(state));

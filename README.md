@@ -12,15 +12,18 @@ Choose an instruction and select a township by its building or sign. Grey choice
 
 ## Reading the map
 
-- **County map** shows actual unrest. Smoke rises over riots and banners mark revolts. The map key explains each marker and opens the township register.
+- **Register** shows actual unrest in ink. A single gathering represents each kind of disturbance at a township. The markers show exact counts, officials and Containment. The map key opens the township register.
 - **Tax calendar** shows the three groups for the current period. An Outbreak at collection adds one Censure and costs a local official if present. Plus and minus signs preview the changes.
-- **Atlas** shows the last confirmed position as it will appear at court. The first instruction is *Faithful Survey*. At 6 Merit petitions become *Evidence of Good Government*. At 12 riots become *Matters of Local Administration*. At 18 the court certifies an *Imperial Exemplary County* regardless of conditions. Unrest absent from the painting can still cause Outbreaks in the County. Enlarge the painting to examine a township, then return to your draft.
+- **Atlas** shows the last confirmed position as it will appear at court. Under *Faithful Survey* the same gatherings appear in color. At 6 Merit the court paints petitions as signs of good government. At 12 a riot might become a silk market or a lantern procession. At 18 revolts become ceremonies and the court certifies an *Imperial Exemplary County*. Reinterpreted incidents can still cause Outbreaks.
+- **Compare** opens both paintings without the map controls. Select a township for a closer look. Choose **Side by side** to see both paintings together, or drag the divider across the scene. Closing the comparison preserves your draft.
 
 After the verdict, compare both views of the final county. The Guide and menu include the full rules, journal, memorials, saved position and restart.
 
 ## Interface
 
-The planner in `src/play.js` selects complete actions from `legalActions`. The interface uses `simulateAction` for previews and commits that same result. The existing save key, rules and offline update flow are preserved. The fonts, icons, and original AI-generated illustrations in `src/art/` are bundled locally. The town, desk and incident images are sprite sheets. The Atlas uses a separate watercolor of the same nine landmarks. Its scenes and Certification share the visibility rule in `src/rules.js`. Map roads follow the connections in `src/rules.js`. See `public/NOTICE.txt` for licenses.
+The planner in `src/play.js` selects complete actions from `legalActions`. The interface uses `simulateAction` for previews and commits that same result. The existing save key, rules and offline update flow are preserved. The fonts, icons, and original AI-generated illustrations are bundled locally. See `public/NOTICE.txt` for licenses.
+
+Both halves of `src/art/sedgewater.webp` share an 887 × 887 coordinate system. In `src/scenes.js`, each township has a sign, an inspection crop and positions for one, two or three gatherings. Each of the four figure sheets has three rows (petition, riot, revolt) and three columns (ink, faithful color, imperial reinterpretation). The township and kind select the sheet, so adjacent towns always differ and a saved game needs no new fields. The County Seat has its own court scenes. The Atlas and Certification use the same `recorded` rule in `src/rules.js`. Its road network also determines the roads drawn on the Register.
 
 Draft offers use roster order. The second growth placement can use the first as presence. Escalation follows the tier-addition rule from Hex Grid.
 
