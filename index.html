@@ -12,8 +12,8 @@
 <link rel="icon" href="./favicon-16.png" type="image/png" sizes="16x16">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180">
-  <script type="module" crossorigin src="./assets/index-dA8FlkJo.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DURgWp53.css">
+  <script type="module" crossorigin src="./assets/index-CCL0UypG.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-5O0h22ha.css">
 </head>
 
 <body>
@@ -41,7 +41,7 @@
       <section><h3>The commission</h3>
         <p>The court has proclaimed the Great Pacification. The Emperor has commissioned <i>The Atlas of Perfect Harmony</i> to record the peace His Majesty has brought to the realm. As magistrate of Jianze Xian, you have ten periods to secure Certification for your district’s entry.</p>
         <p>Merit is the court’s recognition of your service in the Great Pacification. As your Merit rises, the court gives greater weight to your account. You win when the court checks the Atlas and finds no unrest in it. The Yamen Register and the tax calendar show actual conditions. The yamen is your office and residence in Jianze. Choose District gazetteer in the menu for the nine towns and their roads. The Atlas shows your last confirmed position as it will appear at court.</p></section>
-      <section><h3>Jianze at your appointment</h3>
+      <section data-district><h3>Jianze at your appointment</h3>
         <p>Read the nine towns across the map, north to south, in register order. Roads connect immediate horizontal and vertical neighbours. Jianze, the district seat, also has a direct road to every town, including the four corners. Range includes the starting town.</p>
         <p>One official begins at Jianze. Liuwan and Jiudu each have a riot, and Songguan has a petition. All other towns are quiet. The Treasury, Merit, Censure and Containment start at zero in period one. Every term opens with this same register and order roster.</p></section>
       <section><h3>1. Appointments and tax</h3>
@@ -55,19 +55,19 @@
       <section><h3>3. Dispatch orders</h3>
         <p>Aim each morning order in sequence, counting roads from an official. After use it is spent until the accounts are settled. If an order has no town in range, file it unused and spend it. Check for Certification after each order, including an evening dispatch.</p>
         <p>On the Yamen Register, the markers under each town show unrest. A flame ×3 records three riots. Suppression removes incidents according to their strength. A petition costs 1, a riot 2 and an open revolt 3. Apply Suppression to the strongest incident the order can put down, then use any points left. Partial Suppression does not carry over. Putting down a riot earns +1 Merit, a revolt +2.<span data-report> Moving unrest earns only the order’s stated Merit.</span></p>
-        <h4>Orders on hand at appointment</h4><dl>
+        <h4>Orders on hand at appointment</h4><dl data-hand>
         <dt>A · Post constables · 1 cash</dt><dd>Add 2 Containment within one road.</dd>
         <dt>B · Arrest agitators · 1 cash</dt><dd>Suppress 1 within one road.<span data-report> Report +1 Merit.</span></dd>
         <dt>C · Redirect petitioners · Free</dt><dd>At an official’s post, move one petition into any adjoining town if present.<span data-report> Report +1 Merit.</span></dd>
         <dt>D · Militia sweep · 2 cash</dt><dd>Suppress 2 within one road of an official, or within two roads of a well-staffed post.</dd></dl>
         <h4>Measures offered in this order</h4><dl>
         <dt>E · Restore public order · 2 cash</dt><dd>Within one road, move one riot into any adjoining town if present.<span data-report> Report that order has been restored for +3 Merit.</span></dd>
-        <dt>F · Request imperial assistance · 3 cash</dt><dd>At a well-staffed post, remove one revolt, or up to two riots if no revolt is present.<span data-report> Report +1 Merit in addition to credit for the incidents removed.</span></dd>
+        <dt data-order-f>F · Request imperial assistance · 3 cash</dt><dd>At a well-staffed post, remove one revolt, or up to two riots if no revolt is present.<span data-report> Report +1 Merit in addition to credit for the incidents removed.</span></dd>
         <dt>G · Secure the town · 1 cash</dt><dd>Add 3 Containment within two roads. Earn +2 Merit if the town blocks an Outbreak of strength 2 or more during collection.</dd>
         <dt>H · Issue a proclamation · 2 cash</dt><dd>Within one road, offer rewards for informants. Suppress 1 in that town and separately in each neighbour.<span data-report> Report +1 Merit.</span></dd></dl>
         <p data-report>Orders B, C, E, F and H receive their stated report credit when dispatched to a town in range, even if no incident is removed or transferred.</p></section>
       <section><h3>4. The collection calendar</h3>
-        <p>Three groups take turns in register order. In period one, Beisui, Shenqiao and Luojia collect. Songguan, Nandang and Taxia escalate. Liuwan, Jianze and Jiudu receive new petitions. Next period the escalation group collects, the petition group escalates and the former collection group receives petitions. Repeat this rotation.</p>
+        <p data-calendar>Three groups take turns in register order. In period one, Beisui, Shenqiao and Luojia collect. Songguan, Nandang and Taxia escalate. Liuwan, Jianze and Jiudu receive new petitions. Next period the escalation group collects, the petition group escalates and the former collection group receives petitions. Repeat this rotation.</p>
         <ol><li><b>Collection.</b> Add the strength of all unrest in each collecting town, then subtract its Containment. A remainder of 2 or more is an Outbreak. Add one mark of Censure, even if the town is unstaffed. Remove one official there if present. Lost officials never return to the tracks. Your term ends immediately if you reach 5 Censure or lose your last official. If an eligible order prevents an Outbreak (Secure the town in all systems, also Post constables under Backed Reports), record +2 Merit and check for Certification at once.</li>
         <li><b>Escalation.</b> Each town in the escalation group that already has unrest gains a riot. If it already has a riot, it gains a revolt instead. All previous incidents remain.</li>
         <li><b>New petitions.</b> The first town in the petition group, in register order, bordering any unrest gains one petition. If none qualifies, none is entered.</li></ol></section>
