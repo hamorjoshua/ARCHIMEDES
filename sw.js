@@ -1,8 +1,8 @@
 
 const scope = self.registration.scope;
 const prefix = `tactile-uncoverer:${scope}:`;
-const cacheName = prefix + '1d615446a306';
-const urls = ["index.html","NOTICE.txt","apple-touch-icon.png","favicon-16.png","favicon-32.png","icon-192.png","icon-512.png","manifest.webmanifest","maskable-512.png","assets/dm-sans-Xz1IZZA0.woff2","assets/desk-BfSENXMJ.webp","assets/village-0THYrwfE.webp","assets/fraunces-rT_7SC_4.woff2","assets/road-L0Ir6bV-.webp","assets/sedgewater-BFZh5SD-.webp","assets/court-DnD21w2m.webp","assets/market-CZ4VPerc.webp","assets/index-D9BUezr8.css","assets/index-C7VX4Vy8.js"].map((path) => new URL(path, scope).href);
+const cacheName = prefix + '7c24b8709fca';
+const urls = ["index.html","NOTICE.txt","apple-touch-icon.png","favicon-16.png","favicon-32.png","icon-192.png","icon-512.png","manifest.webmanifest","maskable-512.png","assets/fraunces-rT_7SC_4.woff2","assets/dm-sans-Xz1IZZA0.woff2","assets/desk-BfSENXMJ.webp","assets/village-0THYrwfE.webp","assets/road-L0Ir6bV-.webp","assets/court-DnD21w2m.webp","assets/sedgewater-BFZh5SD-.webp","assets/market-CZ4VPerc.webp","assets/index-DURgWp53.css","assets/index-dA8FlkJo.js"].map((path) => new URL(path, scope).href);
 const index = new URL('index.html', scope).href;
 
 self.addEventListener('install', (event) => {
