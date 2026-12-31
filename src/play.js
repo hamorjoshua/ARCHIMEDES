@@ -1,4 +1,5 @@
 import { fileLink, newEntries } from "./archive.js";
+import { disposition } from "./accounts.js";
 import { focusFile } from "./records.js";
 import { districtIntro, placeNote, localNames } from "./gazetteer.js";
 import { caption, esc, icon, pick, option, row, sum } from "./pieces.js";
@@ -34,8 +35,16 @@ export const guide = [
     "Petitions have strength 1, riots 2 and revolts 3. At collection, subtract each town’s Containment from its total unrest. A remainder of 2 or more causes an Outbreak. You gain 1 Censure and lose a local official if present. Your term ends at 5 Censure or when you lose your last official.",
   ],
   [
+    "Keep a private undertaking",
+    "At appointment you may choose a troubled township. Open its tied document in the local file. Only the absence of unrest there at the close of office fulfils the undertaking. It carries no Merit or penalty.",
+  ],
+  [
     "Report to court",
     "Suppressing a riot earns 1 Merit, a revolt 2. The court paints petitions as signs of good government from 6 Merit, riots as peaceful work or festivities from 12, and revolts as ceremonies from 18. Use Compare to inspect the same town in both paintings. All three can still grow in the district. The court checks for Certification after each dispatch and each Containment award. You win if the Atlas shows no unrest.",
+  ],
+  [
+    "Examine the two accounts",
+    "Read the imperial verdict, then unfold the County Account. Each township file connects the final Register with the orders and memorials behind it. Open Final scrolls from the menu to examine earlier terms.",
   ],
 ];
 const tiles = {
@@ -137,11 +146,12 @@ export const stats = (s) => [
   ["Censure", s.scars, 5, "flame", s.scars >= 4],
 ];
 export function ending(s) {
-  if (s.result === "Victory")
+  const ruling = disposition(s);
+  if (ruling === "Certification")
     return `The entry for ${countyOf(s).name} Xian has been received and certified.\n\nThe people are content. The roads are safe. The fields are tended.\n\nThus is the wisdom of His Majesty’s government recorded for posterity.`;
-  if (s.scars >= 5)
+  if (ruling === "Dismissal")
     return "Five marks of Censure. The court has dismissed you from office.";
-  if (sum(s.presence) === 0)
+  if (ruling === "Loss of office")
     return "Your last official is gone. The district can no longer be governed.";
   return "Your term has expired. The court has withheld Certification.";
 }
@@ -190,7 +200,17 @@ export function memorialText(subject) {
 // reload. Recover known routes and visits without guessing old incidents,
 // failures at collection or the places protected by a general tax award.
 export function restoreArchive(s, memorials) {
-  if (s.archive) return;
+  // Version one saved claims and transfers but only some suppressions.
+  // Reconstituted ledgers predate even that format and may be partial.
+  if (s.archive) {
+    s.archiveVersion ??=
+      s.archive.some((e) => e.type === "report" && e.remaining == null) ||
+      (s.meter && !s.archive.some((e) => e.type === "report"))
+        ? 0
+        : 1;
+    return;
+  }
+  s.archiveVersion = 0;
   s.archive = [];
   const { names } = countyOf(s);
   for (const entry of [...memorials].reverse()) {

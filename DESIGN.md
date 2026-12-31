@@ -178,7 +178,17 @@ The term archive retains the facts behind each award, transfer, Outbreak and vis
 
 The [county study](docs/counties.md) compares the same dispatch histories across inspectors and explains the two new playable cases.
 
-### 8.5 Other ideas [OPEN]
+### 8.5 The County’s Last Word [DECIDED]
+
+The imperial verdict stands. Keep the proclamation intact and show the court’s return with the final Atlas. Let the player unfold the local record in their own time. Its first figures compare the actual number of incidents with the number acknowledged by the court. Rank omissions by count, then total strength, then register order. When no incident is omitted, an earlier assurance may still be contradicted by present unrest. A genuinely quiet county needs no invented discrepancy.
+
+At appointment offer two troubled townships and the choice to give no undertaking. The private promise is to leave the chosen town peaceful. Test it against that town’s final Register on every exit from office. It has no bearing on Merit, Censure, inspection priority or victory.
+
+Keep the facts of a term separate from the inspector’s open ledger. A visit closes the latter. A township file, a memorial and the final scroll all refer to the same dated receipts. A missing earlier record is unavailable. County illustrations show how the same incident may be painted under different imperial instructions. Date the treatments used in a term and distinguish the painter’s studies from the evidence.
+
+The [illustrated study](docs/last-word.md) compares the two Wufeng decisions and two identical proclamations in Jianze. Its examples are playable from **Menu → Final scrolls**.
+
+### 8.6 Other ideas [OPEN]
 - A well-staffed township (2+ officials) is harder to scar, making stacking officials a real defensive choice.
 - A third track (e.g. reach: placement range).
 - Final title.
@@ -197,8 +207,8 @@ Do them in order. Each phase ends with tests passing, a production build, and a 
 ### Phase 3: Meter experiments
 - 8.3 behind a switch, with tests and solver results for each setting.
 
-### Phase 4: Variety and content [OPEN until the owner chooses]
-- Whatever the owner picks from 8.4–8.5.
+### Phase 4: Variety and content
+- County appointments, institutional memory, the Censorate case files and the two accounts at the close of office (8.4–8.5).
 
 ## 10. Engineering constraints
 

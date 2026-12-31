@@ -16,11 +16,12 @@ export const ring = [
     [0, (i % 6) + 1, ((i + 4) % 6) + 1].sort((a, b) => a - b),
   ),
 ];
-export function hit(threats, damage, petitionMerit = 0) {
+export function hit(threats, damage, petitionMerit = 0, suppressed) {
   let points = 0;
   for (let t = 3; t >= 1; t--)
     while (damage >= t && threats.includes(t)) {
       threats.splice(threats.indexOf(t), 1);
+      suppressed?.push(t);
       damage -= t;
       points += t === 1 ? petitionMerit : t - 1;
     }

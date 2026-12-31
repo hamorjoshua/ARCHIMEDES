@@ -443,8 +443,6 @@ pre {
   color: var(--muted);
   display: block;
 }
-.final .illustration { width: clamp(86px, 15vh, 150px); margin: 24px auto; }
-.final .primary { margin-top: 14px; }
 #spoken {
   position: absolute;
   width: 1px;

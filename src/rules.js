@@ -26,15 +26,20 @@ export function initial(
   government = "original",
   county = "jianze",
   inspector = "accountant",
+  undertaking = null,
 ) {
   if (!Object.hasOwn(governments, government))
     throw Error("Unknown government");
   if (!Object.hasOwn(counties, county)) throw Error("Unknown county");
   if (!Object.hasOwn(inspectors, inspector)) throw Error("Unknown inspector");
   const district = counties[county];
+  if (undertaking != null && !district.undertakings.includes(undertaking))
+    throw Error("Unknown undertaking");
   return {
     seed,
     county,
+    undertaking,
+    archiveVersion: 2,
     archive: [],
     government,
     ...(government === "censor" && {
@@ -79,6 +84,13 @@ function place(s, label) {
   const [track, n] = label.split(" N");
   s[track]++;
   s.presence[+n]++;
+}
+// The legal-action enumerator calls place on a shallow copy. Only a
+// committed appointment may write to the shared archive.
+function appoint(s, label) {
+  place(s, label);
+  const [track, town] = label.split(" N");
+  record(s, { type: "posting", town: +town, track });
 }
 export function choices(s) {
   const edges = countyOf(s).roads;
@@ -157,9 +169,9 @@ export function resolve(s, [a, b, c, ...rest]) {
       s.spent = [];
       s.currency += 2;
     } else {
-      place(s, b);
+      appoint(s, b);
       if (a === "Grow twice") {
-        place(s, c);
+        appoint(s, c);
         s.currency++;
       } else if (take(s.pool, c)) s.ready.push(c);
       else s.currency += 2;
@@ -201,7 +213,12 @@ export function resolve(s, [a, b, c, ...rest]) {
       s.scars++;
       const relief = wealth[n] < 0 && s.currency > 0 ? 1 : 0;
       s.currency -= relief;
-      record(s, { type: "outbreak", town: n, relief });
+      record(s, {
+        type: "outbreak",
+        town: n,
+        relief,
+        lost: s.presence[n] ? 1 : 0,
+      });
       s.presence[n] = Math.max(0, s.presence[n] - 1);
       if (s.scars >= 5 || !sum(s.presence)) {
         s.result = "Defeat";
@@ -214,30 +231,34 @@ export function resolve(s, [a, b, c, ...rest]) {
       record(s, { type: "levy", town: n });
     }
     if (power >= 2 && (s.government === "backed" || s.bonus.includes(n))) {
-      meter(s, 2);
+      const gain = 2;
+      meter(s, gain);
       record(s, {
         type: "report",
         town: n,
         order: "block",
         supported: true,
+        gain,
         remaining: s.threats[n].length,
       });
       check(s);
       if (s.result) return;
+    } else if (power >= 2) {
+      record(s, { type: "protection", town: n });
     }
   }
   for (const n of roll(s, 1)) {
     if (!s.threats[n].length) continue;
     const tier = s.threats[n].includes(2) ? 3 : 2;
     s.threats[n].push(tier);
-    record(s, { type: "escalation", town: n, tier });
+    record(s, { type: "escalation", town: n, tier, merit: s.meter });
   }
   const spawn = roll(s, 2).find((n) =>
     roads[n].some((i) => s.threats[i].length),
   );
   if (spawn !== undefined) {
     s.threats[spawn].push(1);
-    record(s, { type: "petition", town: spawn, tier: 1 });
+    record(s, { type: "petition", town: spawn, tier: 1, merit: s.meter });
   }
   if (s.held) s.phase = "Held";
   else endTurn(s);
@@ -294,20 +315,21 @@ function playTile(s, t, a, b, c) {
     const before = s.meter;
     let moved;
     let removed = 0;
+    const local = [];
     const suppress = (index, damage) => {
       const town = s.threats[index];
-      const count = town.length;
-      const points = hit(town, damage, backed ? 1 : 0);
+      const suppressed = index === n ? local : [];
+      const points = hit(town, damage, backed ? 1 : 0, suppressed);
       meter(s, points);
-      const countRemoved = count - town.length;
-      removed += countRemoved;
+      removed += suppressed.length;
       // Neighbouring petitions and uncredited work still belong in the
       // local register. They do not constitute an assurance to the court.
-      if (countRemoved && (index !== n || (t === "D" && !points)))
+      if (suppressed.length && (index !== n || (t === "D" && !points)))
         record(s, {
           type: "suppression",
           town: index,
-          removed: countRemoved,
+          suppressed,
+          origin: n,
           order: t,
         });
     };
@@ -322,8 +344,15 @@ function playTile(s, t, a, b, c) {
       }
     }
     if (t === "F") {
-      if (take(targets, 3)) meter(s, 2);
-      else for (let i = 0; i < 2; i++) if (take(targets, 2)) meter(s, 1);
+      if (take(targets, 3)) {
+        local.push(3);
+        meter(s, 2);
+      } else
+        for (let i = 0; i < 2; i++)
+          if (take(targets, 2)) {
+            local.push(2);
+            meter(s, 1);
+          }
     }
     if (t === "H") for (const j of [n, ...edges[n]]) suppress(j, 1);
     const credit = backed ? 0 : dispatchCredit[t] || 0;
@@ -333,7 +362,9 @@ function playTile(s, t, a, b, c) {
         type: reported ? "report" : "transfer",
         town: n,
         order: t,
-        ...moved,
+        suppressed: local,
+        gain: s.meter - before + credit,
+        ...(moved && { ...moved, merit: s.meter + credit }),
         supported: s.meter > before || removed > 0,
         remaining: targets.length,
         credit,

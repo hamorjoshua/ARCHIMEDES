@@ -206,7 +206,7 @@
   margin-top: 4px;
   text-wrap: pretty;
 }
-.instruction .quote, .memorial .quote, .final .ruling {
+.instruction .quote, .memorial .quote {
   font: italic 16px/1.33 Georgia, serif;
   white-space: pre-line;
   margin-top: 7px;
@@ -248,9 +248,7 @@
 }
 .content:has(> .instruction, > .memorial) { padding-top: 18px; }
 .planTop + .instruction, #body p + .instruction { margin-top: 16px; }
-.memorial + .final .illustration { width: 72px; margin: 12px auto; }
 .memorial .effect { margin-top: 8px; color: var(--muted); font-size: 13px; }
-.final .ruling { font-size: 18px; margin-bottom: 12px; }
 .archive-link { text-align: center; border-top: 3px double var(--line); margin-top: auto; }
 @media (max-width: 880px) {
   .content:has(> .instruction, > .memorial) { padding-top: 13px; }
