@@ -24,7 +24,9 @@ export function auditOpening(
       return [Number(qualifies), 0, 0];
     }
     if (s.turn > horizon) return [0, 0, 0];
-    const key = JSON.stringify(s);
+    // This introductory audit uses the Accountant. All the information
+    // needed for future visits lives in the current Censorate ledger.
+    const key = JSON.stringify({ ...s, archive: undefined });
     if (memo.has(key)) return memo.get(key);
     let actions = choices(s);
     if (fixedAppointments && s.phase === "Growth") {

@@ -1,3 +1,4 @@
+import { countyOf } from "./counties.js";
 import { atlasLevel, recorded } from "./rules.js";
 import { account, figures, kinds, sites } from "./scenes.js";
 import { viewSwitch } from "./facades.js";
@@ -52,15 +53,16 @@ export function atlasKey(s) {
 }
 
 export function painting(s) {
-  const towns = sites.map(({name,sign:[x,y]}, i) =>
-    `<span role="img" class="inscription" aria-label="${name}, ${account(s, i, true)}"
-      style="left:${x}%;top:${y}%">${name}</span>`).join("");
-  return `<div class="map-paper imperial" role="group" aria-label="Jianze Xian, The Atlas of Perfect Harmony">
+  const county = countyOf(s);
+  const towns = sites.map(({sign:[x,y]}, i) =>
+    `<span role="img" class="inscription" aria-label="${county.names[i]}, ${account(s, i, true)}"
+      style="left:${x}%;top:${y}%">${county.names[i]}</span>`).join("");
+  return `<div class="map-paper imperial" role="group" aria-label="${county.name} Xian, The Atlas of Perfect Harmony">
     ${figures(s,true)}${towns}
-    <div class="cartouche" aria-hidden="true">Jianze Xian <span class="district-script" lang="zh-Hant">蒹澤縣</span></div>
+    <div class="cartouche" aria-hidden="true">${county.name} Xian <span class="district-script" lang="zh-Hant">${county.script}</span></div>
   </div>`;
 }
 
 export function atlas(s) {
-  return `<div class="landscape atlas">${painting(s)}${viewSwitch("atlas")}</div>`;
+  return `<div class="landscape atlas plate-${s.county ?? "jianze"}">${painting(s)}${viewSwitch("atlas")}</div>`;
 }

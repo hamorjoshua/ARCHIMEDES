@@ -593,21 +593,6 @@
 }
 
 /* The terms of appointment and the Censorate's running account. */
-.systems { padding: 0; border: 0; margin: 0 0 14px; }
-.systems legend { font: 540 20px var(--serif); }
-.systems label {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 12px;
-  margin-top: 10px;
-  border: 1px solid var(--line);
-  cursor: pointer;
-  font-size: 14px;
-}
-.systems label:has(:checked) { border-color: var(--accent); background: #fff7e2; }
-.systems input { accent-color: var(--accent); margin: 0; }
-.systems strong { display: block; font: 580 18px var(--serif); margin-bottom: 4px; }
 .mandate {
   display: block;
   margin: -10px auto 3px;

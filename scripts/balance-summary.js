@@ -16,7 +16,10 @@ const rank = (a, b) =>
   a.win.strength - b.win.strength ||
   profiles.indexOf(a.profile) - profiles.indexOf(b.profile);
 
-function summarize(government, runs) {
+function summarize(runs) {
+  const { county = "jianze", government = "original" } = runs[0];
+  const inspector =
+    government === "censor" ? (runs[0].inspector ?? "accountant") : undefined;
   const rows = new Set();
   const paired = new Map();
   for (const run of runs) {
@@ -47,7 +50,9 @@ function summarize(government, runs) {
         dispatched[tile] = (dispatched[tile] || 0) + win.dispatched[tile];
     }
     return {
+      county,
       government,
+      inspector,
       examined: runs.reduce((n, r) => n + r.examined, 0),
       ranges: Object.fromEntries(
         [
@@ -61,9 +66,13 @@ function summarize(government, runs) {
           "blockCredit",
           "inspections",
           "inspectionCensure",
+          "unsupportedReports",
+          "repeatedReports",
+          "contradictedOutbreaks",
+          "transfers",
           "scars",
         ].map((key) => {
-          const values = wins.map((w) => w[key]);
+          const values = wins.map((w) => w[key]).filter(Number.isFinite);
           return [
             key,
             values.length ? [Math.min(...values), Math.max(...values)] : null,
@@ -109,7 +118,13 @@ function summarize(government, runs) {
   }
 }
 
-for (const [government, group] of Object.entries(
-  Object.groupBy(runs, (run) => run.government ?? "original"),
+for (const group of Object.values(
+  Object.groupBy(runs, (run) =>
+    [
+      run.county ?? "jianze",
+      run.government ?? "original",
+      run.government === "censor" ? (run.inspector ?? "accountant") : "",
+    ].join("/"),
+  ),
 ))
-  summarize(government, group);
+  summarize(group);

@@ -1,0 +1,243 @@
+/* Each scroll is a registered pair of square paintings. The same background
+   is used behind the board, comparison slider, and archived close-ups. */
+.plate-yanchi :is(.imperial, .register) { background-image: url("./art/yanchi.webp"); }
+.plate-yunling :is(.imperial, .register) { background-image: url("./art/yunling.webp"); }
+.plate-shouguan :is(.imperial, .register) { background-image: url("./art/shouguan.webp"); }
+.tax-mark {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: calc(100% - .28em);
+  width: 1.2em;
+  height: 1.2em;
+  background: #ffdf86;
+  border: 1px solid #462e19;
+  border-radius: 50%;
+  color: #2f311b;
+  font: 850 .9em/1 DM,sans-serif;
+}
+.relief { color: #fff2dc; background: #8b3023; }
+.local-terms, .letter {
+  font-size: 14px;
+  line-height: 1.38;
+  margin: 10px 0 16px;
+}
+.letter {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.letter .quote {
+  margin: 4px 0;
+  font: italic 17px/1.3 Georgia,serif;
+}
+.writ { padding-block: 12px; border-block: 1px solid var(--line); }
+.portrait {
+  flex: none;
+  display: block;
+  width: min(25%,110px);
+  aspect-ratio: 3/5;
+  background: var(--ground) url("./art/inspectors.webp") left 13%/300% auto no-repeat;
+  box-shadow: 0 0 0 1px #6f522d;
+}
+.portrait.magistrate { background-position-x: center; }
+.portrait.investigator { background-position-x: right; }
+dialog:has(.appointment) { width: min(94vw,868px); max-height: 94svh; }
+.appointment fieldset { min-width: 0; padding: 0; border: none; margin: 0 0 16px; }
+.appointment legend {
+  width: 100%;
+  font: 550 19px var(--serif);
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 6px;
+  margin: 0 0 10px;
+}
+.pick-row {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
+}
+.choices-county .pick-row { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.pick-row label {
+  cursor: pointer;
+  position: relative;
+  display: block;
+  border: 1px solid #bea475;
+  padding: 10px;
+  background: #fff7df59;
+}
+.pick-row input {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  right: 6px;
+  top: 6px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.pick-row label:hover { background-color: #fffae9; }
+.pick-row label:focus-within { outline: 2px solid #2e83de; outline-offset: 2px; }
+.pick-row label:has(:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background-color: #fffae8;
+}
+.pick-row b { font: 570 17px/1.15 var(--serif); display: block; padding-right: 14px; }
+.pick-row small { display: block; margin-top: 5px; font-size: 13px; line-height: 1.32; }
+.pick-row label:has(:checked) b { color: var(--accent); }
+.choices-county label { text-align: center; padding: 3px; }
+.choices-county b { padding: 6px 0; }
+.county-print {
+  display: block;
+  aspect-ratio: 2/1;
+  background-size: 200% auto;
+  background-position: 100% 28%;
+}
+.county-brief { margin-top: 12px; font-size: 14px; }
+.county-brief h3 { margin: 4px 0; }
+.start-facts { color: var(--accent); font-weight: 650; margin: 4px 0; }
+.choose-inspector .portrait { float: left; margin-right: 12px; width: 32%; margin-bottom: 6px; }
+.choose-inspector label { display: flow-root; }
+.mandate span { display: block; font-size: 12px; color: var(--muted); font-weight: 500; }
+.docket .mandate { margin-bottom: 6px; }
+.docket [data-cmd=ledger] {
+  display: flex;
+  text-align: left;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.docket b { display: block; font: 570 18px var(--serif); }
+.docket .portrait { width: 54px; aspect-ratio: 4/5; background-position-y: 11%; }
+.seal-row { font-size: 13px; display: block; margin-top: 5px; }
+.files [data-file], .file-link {
+  padding: 2px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: left;
+  min-height: 35px;
+  color: var(--accent);
+  font-size: 13px;
+}
+.file-link + .file-link { margin-left: 10px; }
+.margin-notes, .breach {
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 14px;
+  margin-top: 12px;
+  padding-top: 9px;
+}
+.margin-notes p + p { margin-top: 4px; }
+.breach { margin: 4px 0 16px; border-bottom: 1px solid var(--line); }
+.paper-trail { padding-left: 20px; }
+.paper-trail li { margin: 8px 0; padding: 6px; border-bottom: 1px solid var(--line); }
+.town-index { margin-bottom: 16px; }
+.town-index summary { font: 540 19px var(--serif); padding: 10px 0; }
+.town-index button { display:flex; justify-content:space-between; align-items:center; width:100%; border-bottom:1px solid var(--line); }
+@media(max-width:700px) {
+  .pick-row { gap: 7px; }
+  .choices-county .pick-row { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .county-print { aspect-ratio: 2.5/1; }
+  .pick-row b { font-size: 16px; }
+  .choose-government .pick-row, .choose-inspector .pick-row { grid-template-columns: 1fr; }
+  .choose-inspector .portrait { width: 64px; }
+  .files td, .files th { padding: 3px; font-size: 12px; }
+  .letter .quote { font-size: 16px; }
+}
+@media(max-width:420px) {
+  #body:has(.files) { padding-inline: 11px; }
+  .docket small { font-size: 12px; }
+  .files [data-file] { font-size: 12px; }
+}
+#body:has(.appointment) {
+  --gutter: clamp(11px, 3vw, 20px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.appointment {
+  padding: 14px var(--gutter) 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.appointment-actions {
+  display: grid;
+  flex: none;
+  grid-template-columns: 2fr 1fr;
+  column-gap: 12px;
+  padding: 10px var(--gutter);
+  border-top: 1px solid var(--line);
+  background-color: var(--paper);
+}
+.appointment-actions p { grid-column: 1 / -1; font-size: 14px; margin-bottom: 6px; }
+#body .appointment-actions button { margin: 0; }
+@media (min-width: 701px) and (max-height: 945px) {
+  .appointment fieldset { margin-bottom: 10px; }
+  .appointment legend { padding-bottom: 4px; margin-bottom: 7px; }
+  .appointment .county-print { aspect-ratio: 2.75/1; }
+  .county-brief { margin-top: 6px; }
+  .county-brief h3, .start-facts { margin: 2px 0; }
+  .pick-row small { font-size: 13px; line-height: 1.25; }
+}
+.trial { padding-block: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.trial h3 { margin: 5px 0; }
+.trial-picks { display: flex; margin-top: 12px; gap: 6px; }
+.trial-picks button {
+  flex: 1;
+  padding: 7px 3px;
+  border: 1px solid var(--line);
+  background-color: #fffae866;
+}
+.trial-picks button:hover { background-color: #fffae8; border-color: var(--accent); }
+.trial-picks .portrait { margin: 0 auto 8px; width: min(80%, 100px); }
+.trial-picks b { display: block; font: 580 16px var(--serif); }
+.trial-picks small { font-size: 13px; }
+@media(max-width:480px) {
+  .trial-picks b { font-size: 14px; }
+  .trial-picks { gap: 4px; }
+  .appointment-actions .primary { font-size: 15px; padding-inline: 4px; }
+}
+.first-seal {
+  position: absolute;
+  right: calc(100% - .4em);
+  padding: .09em .14em;
+  transform: rotate(-7deg);
+  color: #fff3d8;
+  background-color: #9a2119;
+  border: 1px solid #ffe6ae;
+  box-shadow: 0 0 0 1px #7f221c, 0 2px 3px #371b1c70;
+  font: bold .95em/1.1 serif;
+}
+.files.accountant :is(th,td):nth-child(2),
+.files.magistrate :is(th,td):nth-child(3),
+.files.investigator :is(th,td):nth-child(4) {
+  background: #a9411c0f;
+  font-weight: 750;
+}
+.evidence { font-size: 14px; }
+.entry .file-link { display: block; }
+.plate-yanchi .route, .plate-yunling .route, .plate-shouguan .route { stroke: #693816; stroke-width: .4; }
+.late-case {
+  width: 100%;
+  margin: 10px 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background-color: #fffae866;
+}
+.late-case:hover { background-color: #fffae8; border-color: var(--accent); }
+.late-case .portrait { width: min(26%, 75px); }
+.late-case b { font: 560 19px var(--serif); }
+.late-case small { display: block; font-size: 14px; font-weight: 450; margin-top: 5px; }
+.practice b { flex-basis: 100%; text-align: center; }
+.practice button { padding-inline: 6px; }
+.start-roll summary { color: var(--accent); font-weight: 650; padding: 5px 0; }
+.start-roll p { margin-bottom: 5px; }
+@media(max-width:420px) {
+  .start-roll .files { table-layout: auto; }
+  .start-roll .files :is(td,th) { font-size: 11px; padding-inline: 2px; }
+}

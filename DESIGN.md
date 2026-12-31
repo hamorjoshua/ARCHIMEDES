@@ -166,12 +166,17 @@ Build a solver or beam-search harness over `rules.js` (pure and deterministic) a
 
 ### 8.3 Merit and inspections [EXPERIMENTAL]
 
-The magistrate chooses Original, Backed Reports or The Censor when taking office. Original remains the default. Backed Reports rewards actual removals and blocked Outbreaks. The Censor permits inflated dispatches and inspects the town with the largest open file after each six points of report credit. Any remaining incident there costs one Censure before the court checks Certification.
+The magistrate chooses Original, Backed Reports or The Censor when taking office. Original remains the default. Backed Reports rewards actual removals and blocked Outbreaks. The Censor permits inflated dispatches. At appointment choose who will examine each six points of report credit. The Accountant ranks open credit, the Magistrate compares assurances with later conditions and the Investigator follows incoming transfers. Any remaining incident there costs one Censure before the court checks Certification.
 
 The [three-government study](docs/governments.md) records the experimental parameters and results. Play the Censorate case files to test whether a player sees the risk before dispatch. The long-term choice of government and tuning remain open.
 
-### 8.4 Variety between runs [OPEN]
-Every run is currently identical. Candidates: seeded starting unrest, a seeded draft order, different counties (layouts) with their own calendars. Nothing chosen. If seeded, the UI must start new runs with a new seed.
+### 8.4 Counties and institutional memory [EXPERIMENTAL]
+
+Jianze preserves the introductory opening. Yanchi, Yunling and Shouguan each use a fixed landscape, roads, initial posts, unrest, local wealth and collection groups. A prosperous town rewards staffing. An Outbreak where people need relief drains the Treasury. The appointment screen exposes the opening register and the inspector’s method before the player commits.
+
+The term archive retains the facts behind each award, transfer, Outbreak and visit. The sealed report stays fixed. A clerk adds dated notes when later events contradict it. Inspectors close local totals while preserving the court’s expectations. The Register seal previews the destination. No random draw determines a visit.
+
+The [county study](docs/counties.md) compares the same dispatch histories across inspectors and explains the two new playable cases.
 
 ### 8.5 Other ideas [OPEN]
 - A well-staffed township (2+ officials) is harder to scar, making stacking officials a real defensive choice.

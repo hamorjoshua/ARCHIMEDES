@@ -1,9 +1,6 @@
-import { edges } from "./rules.js";
+import { countyOf } from "./counties.js";
 import { esc } from "./pieces.js";
 import { figures, sites } from "./scenes.js";
-
-export const townships = sites.map(site => site.name);
-export const town = (node) => townships[Number(node.slice(1))];
 
 // Keep roads visible in the gaps between landmarks. The ends stop short
 // so the lines don't cross the buildings or their foreground scenes.
@@ -13,7 +10,7 @@ function road(n, m) {
   const offset = 8.6 / Math.hypot(dx,dy);
   return `M${x+dx*offset} ${y+11+dy*offset} L${u-dx*offset} ${v+11-dy*offset}`;
 }
-const roads = edges.flatMap((row,n) =>
+const roads = state => countyOf(state).roads.flatMap((row,n) =>
   row.filter(m => m>n).map(m => road(n,m))).join(" ");
 
 export function map(state, render) {
@@ -23,7 +20,7 @@ export function map(state, render) {
   }).join("");
   return `<div class="map">
     <svg class="roads" aria-hidden="true" viewBox="0 0 100 100">
-      <path class="trail" d="${roads}"/><path class="route" d="${roads}"/>
+      <path class="trail" d="${roads(state)}"/><path class="route" d="${roads(state)}"/>
     </svg>
     ${figures(state, false)}${spots}
   </div>`;
@@ -40,6 +37,7 @@ export function unrest(tiers, prose = false) {
 }
 
 export function tierChanges(s, next) {
+  const townships = countyOf(s).names;
   return s.threats.flatMap((tiers, i) => {
     const change = [];
     if (tiers.join() !== next.threats[i].join())

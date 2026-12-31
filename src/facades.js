@@ -1,5 +1,6 @@
 import { icon, sum } from "./pieces.js";
-import { townships, unrest } from "./map.js";
+import { countyOf, wealthLabel } from "./counties.js";
+import { unrest } from "./map.js";
 
 const incidents = [
   ["Quiet"],
@@ -45,7 +46,11 @@ function compact(tiers) {
     .join("");
 }
 
-export function facade({ n, s, after, adding, event, glyph, layer, erupts }) {
+export function facade({ n, s, after, adding, event, glyph, layer, erupts, first }) {
+  const { names: townships, wealth } = countyOf(s);
+  const value = wealth[n];
+  const taxation = value ? `<span class="tax-mark ${value>0?"surplus":"relief"}">${value>0?"+":"−"}</span>` : "";
+  const seal = first ? '<span aria-hidden="true" lang="zh-Hant" class="first-seal">察</span>' : "";
   const tiers = s.threats[n];
   const count = s.presence[n],
     containment = s.shield[n];
@@ -60,6 +65,8 @@ export function facade({ n, s, after, adding, event, glyph, layer, erupts }) {
     : compact(tiers);
   const detail = `<span class="town-note">
     <strong>${event} · Strength ${power}</strong>
+    ${value?"<span>"+wealthLabel(value)+"</span>":""}
+    ${first?"<span>First for inspection</span>":""}
     <span>${preview}</span>
     <span>${icon("official")} ${count} &nbsp; ${icon("wall")} ${containment}</span>
   </span>`;
@@ -80,9 +87,9 @@ export function facade({ n, s, after, adding, event, glyph, layer, erupts }) {
   return {
     body: `
       ${alert || calendar}
-      <span class="station">${townships[n]}</span>
+      <span class="station">${seal}${townships[n]}${taxation}</span>
       <span class="unrest">${markers(tiers, next)}${status}</span>${detail}`,
-    label: `${townships[n]}, ${event}, ${unrest(tiers)}${changed ? ` (after ${s.phase === "Threat" ? "collection" : "this order"}: ${unrest(next)})` : ""}, strength ${power}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, Containment ${containment}${guard ? `, +${guard} from this order` : ""}${erupts ? `, breaks through at collection: +1 Censure${lost ? ", one official lost" : ""}` : ""}`,
+    label: `${townships[n]}, ${first?"first for inspection, ":""}${event}, ${unrest(tiers)}${changed ? ` (after ${s.phase === "Threat" ? "collection" : "this order"}: ${unrest(next)})` : ""}, strength ${power}, ${count} ${count === 1 ? "official" : "officials"}${adding ? `, ${adding} to be appointed` : ""}, Containment ${containment}${guard ? `, +${guard} from this order` : ""}${value ? ", " + wealthLabel(value) : ""}${erupts ? `, breaks through at collection: +1 Censure${lost ? ", one official lost" : ""}` : ""}`,
     style: [n === 4 && "seat", erupts && "erupts", changed && "changing"]
       .filter(Boolean)
       .join(" "),
@@ -103,13 +110,16 @@ export function viewSwitch(layer) {
     .join("")}</div><button data-cmd="enlarge" aria-label="Compare paintings" title="Compare paintings">${icon("scan")}<span>Compare</span></button></div>`;
 }
 
-export function landscape(grid, layer) {
-  return `<div class="landscape ${layer}"><div class="map-paper register">
-    <div class="map-heading"><h2><button class="gazetteer-link" data-cmd="towns" aria-label="Jianze Xian, open district gazetteer">Jianze Xian <span class="district-script" lang="zh-Hant">蒹澤縣</span></button></h2>
+export function landscape(grid, layer, state) {
+  const county = countyOf(state);
+  return `<div class="landscape ${layer} plate-${state?.county ?? "jianze"}"><div class="map-paper register">
+    <div class="map-heading"><h2><button class="gazetteer-link" data-cmd="towns" aria-label="${county.name} Xian, open district gazetteer">${county.name} Xian <span class="district-script" lang="zh-Hant">${county.script}</span></button></h2>
       <details class="map-key"><summary>${icon("book-open")} Map key</summary>
         <div><p class="overline">Incident strength</p>${legend()}
         <p>${icon("official")} Officials &nbsp; ${icon("wall")} Containment</p>
         <p>× counts incidents. + and − show the effects of your plan.</p>
+        ${county.wealth.some(Boolean) ? "<p>+ Wealthy · − Impoverished. See the gazetteer for tax terms.</p>" : ""}
+        ${state.censor ? '<p><b lang="zh-Hant">察</b> marks the first file for inspection, including the effect of a planned order.</p>':""}
         <button data-cmd="towns">District gazetteer ${icon("chevron-right")}</button></div>
       </details>
     </div>
