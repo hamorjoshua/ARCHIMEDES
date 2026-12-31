@@ -12,6 +12,8 @@ import {
   governments,
   recorded,
 } from "../src/rules.js";
+import { counties, roll } from "../src/counties.js";
+import { inspectors, files } from "../src/records.js";
 import { legalActions, simulateAction } from "../src/engine.js";
 
 const profiles = ["open", "clearance", "paper"];
@@ -42,6 +44,21 @@ function incidentTotals(s) {
   };
 }
 
+function urgency(s) {
+  if (s.phase === "Held" || s.county === "jianze") return 0;
+  // Penalize likely Outbreaks, including ones caused by the next escalation.
+  let risk = 0;
+  for (const n of roll(s)) {
+    if (sum(s.threats[n]) - s.shield[n] >= 2)
+      risk += 4 + (s.presence[n] ? 1 : 0);
+  }
+  for (const n of roll(s, 1)) if (s.threats[n].length) risk += 2;
+  // A second official gives the garrison a chance to remove a revolt.
+  for (const [i, tiers] of s.threats.entries()) {
+    if (tiers.includes(3)) risk += 1.5 * Math.max(0, 2 - s.presence[i]);
+  }
+  return risk;
+}
 function score(s, profile, board) {
   // Give paid, pending orders some of their prospective value so planning
   // doesn't immediately favour skipping, or resolving an order before evening.
@@ -109,6 +126,18 @@ const bestFirst = (a, b) => b.score - a.score || b.tie - a.tie;
 // Keep a few spatial alternatives to each economic and tactical plan. Without
 // this quota, dozens of nearly identical postings can crowd out an entire
 // opening (for example, every draft of a new measure) before it is played.
+function position(s) {
+  // Different prose histories can leave the same live cases. Preserve every
+  // field the appointed inspector can consult on a later turn.
+  const archive =
+    s.inspector === "magistrate"
+      ? files(s).map((r) => [!!r.claims, r.outbreaks, r.repeated])
+      : s.inspector === "investigator"
+        ? files(s).map((r) => r.incoming)
+        : undefined;
+  return JSON.stringify({ ...s, archive });
+}
+
 function family(s) {
   return [
     s.Output,
@@ -131,14 +160,12 @@ class Beam {
   }
   offer(node) {
     if (this.cutoff && bestFirst(node, this.cutoff) > 0) return;
-    const key = JSON.stringify(node.state);
+    const key = position(node.state);
     const prior = this.nodes.get(key);
     if (!prior || bestFirst(node, prior) < 0) this.nodes.set(key, node);
     if (this.nodes.size >= 4 * this.width) {
       const keep = this.ranked();
-      this.nodes = new Map(
-        keep.map((node) => [JSON.stringify(node.state), node]),
-      );
+      this.nodes = new Map(keep.map((node) => [position(node.state), node]));
       this.cutoff = keep.length === this.width ? keep.at(-1) : null;
     }
   }
@@ -164,8 +191,13 @@ function pathTo(node) {
   return actions.reverse();
 }
 
-export function replay(actions, government = "original") {
-  let state = initial(1, government);
+export function replay(
+  actions,
+  government = "original",
+  county = "jianze",
+  inspector = "accountant",
+) {
+  let state = initial(1, government, county, inspector);
   const paid = {},
     dispatched = {};
   let selections = 0,
@@ -204,6 +236,23 @@ export function replay(actions, government = "original") {
     state = next;
   }
   assert.equal(flatCredit + suppressionCredit + blockCredit, state.meter);
+  const assurances = new Set();
+  let unsupportedReports = 0,
+    repeatedReports = 0,
+    contradictedOutbreaks = 0,
+    transfers = 0;
+  for (const event of state.archive) {
+    if (event.to != null) transfers++;
+    if (event.type === "outbreak" && assurances.has(event.town))
+      contradictedOutbreaks++;
+    if (event.type === "report") {
+      if (!event.supported) {
+        unsupportedReports++;
+        if (assurances.has(event.town)) repeatedReports++;
+      }
+      assurances.add(event.town);
+    }
+  }
   return {
     state,
     measures: {
@@ -224,12 +273,18 @@ export function replay(actions, government = "original") {
       emptyFlatCredit,
       suppressionCredit,
       blockCredit,
+      unsupportedReports,
+      repeatedReports,
+      contradictedOutbreaks,
+      transfers,
     },
   };
 }
 
 export function search({
   government = "original",
+  county = "jianze",
+  inspector = "accountant",
   profile = "open",
   allowHold = true,
   width = 32,
@@ -239,7 +294,7 @@ export function search({
     throw new Error("Unknown profile or invalid beam width");
   const opening = new Beam(width);
   opening.offer({
-    state: initial(1, government),
+    state: initial(1, government, county, inspector),
     score: 0,
     tie: tieSeed,
     parent: null,
@@ -262,7 +317,11 @@ export function search({
         const before = incidentTotals(s);
         for (const action of choices(s)) {
           if (!allowHold && s.phase === "Select" && holds(action)) continue;
-          const state = structuredClone(s);
+          // Written records are append-only. Share sealed entries across siblings.
+          const state = {
+            ...structuredClone({ ...s, archive: undefined }),
+            archive: s.archive.slice(),
+          };
           resolve(state, action);
           examined++;
           if (state.result === "Defeat") continue;
@@ -298,7 +357,7 @@ export function search({
               winner = node;
             }
           } else {
-            node.score = score(state, profile, board);
+            node.score = score(state, profile, board) - urgency(state);
             const destination =
               state.phase === "Growth" ? growth : buckets[stageOf(state)];
             destination.offer(node);
@@ -308,7 +367,7 @@ export function search({
     }
     if (winner) {
       const actions = pathTo(winner),
-        { state, measures } = replay(actions, government);
+        { state, measures } = replay(actions, government, county, inspector);
       assert.deepEqual(state, winner.state);
       return {
         examined,
@@ -344,7 +403,9 @@ function numbers(raw, name, minimum) {
 function main() {
   const { values } = parseArgs({
     options: {
-      government: { type: "string", default: "original" },
+      county: { type: "string" },
+      inspector: { type: "string" },
+      government: { type: "string" },
       replay: { type: "string" },
       widths: { type: "string", default: "32" },
       seeds: { type: "string", default: "1" },
@@ -352,32 +413,53 @@ function main() {
       holds: { type: "string", default: "both" },
     },
   });
-  const modes =
-    values.government === "all"
-      ? Object.keys(governments)
-      : [values.government];
-  for (const government of modes) run(values, government);
+  const examples = values.replay
+    ? JSON.parse(readFileSync(values.replay, "utf8"))
+    : [null];
+  for (const example of examples) {
+    const district = values.county ?? example?.county ?? "jianze";
+    const mode = values.government ?? example?.government ?? "original";
+    const officer = values.inspector ?? example?.inspector ?? "accountant";
+    for (const county of district === "all"
+      ? Object.keys(counties)
+      : [district]) {
+      // Orders encoded for one road network cannot be replayed on another.
+      if (example?.county && example.county !== county) continue;
+      for (const government of mode === "all"
+        ? Object.keys(governments)
+        : [mode]) {
+        const officers =
+          officer === "all"
+            ? government === "censor"
+              ? Object.keys(inspectors)
+              : ["accountant"]
+            : [officer];
+        for (const inspector of officers)
+          run({ ...values, county, inspector, government }, example);
+      }
+    }
+  }
 }
 
-function run(values, government) {
-  if (values.replay) {
-    const examples = JSON.parse(readFileSync(values.replay, "utf8"));
-    for (const { name, actions } of examples) {
-      const { state, measures } = replay(actions, government);
-
-      console.log(
-        JSON.stringify({
-          name,
-          government,
-          result: state.result ?? "In progress",
-          strength: incidentTotals(state).strength,
-          turn: state.turn,
-          meter: state.meter,
-          scars: state.scars,
-          ...measures,
-        }),
-      );
-    }
+function run(values, example) {
+  const { county, inspector, government } = values;
+  if (example) {
+    const { name, actions } = example;
+    const { state, measures } = replay(actions, government, county, inspector);
+    console.log(
+      JSON.stringify({
+        name,
+        county,
+        inspector: state.inspector,
+        government,
+        result: state.result ?? "In progress",
+        strength: incidentTotals(state).strength,
+        turn: state.turn,
+        meter: state.meter,
+        scars: state.scars,
+        ...measures,
+      }),
+    );
     return;
   }
   const selected = values.profile === "all" ? profiles : [values.profile];
@@ -393,7 +475,15 @@ function run(values, government) {
         for (const allowHold of values.holds === "both"
           ? [true, false]
           : [values.holds === "yes"]) {
-          const settings = { government, width, tieSeed, profile, allowHold };
+          const settings = {
+            county,
+            inspector,
+            government,
+            width,
+            tieSeed,
+            profile,
+            allowHold,
+          };
           console.log(
             JSON.stringify({
               ...settings,

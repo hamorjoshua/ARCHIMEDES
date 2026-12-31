@@ -1,0 +1,37 @@
+{
+  "name": "The Wufeng memorials",
+  "county": "yunling",
+  "inspector": "magistrate",
+  "brief": "Four marks of Censure. One dispatch remains. Can the record still withstand an inspection? Read the earlier memorials, then reopen this morning’s orders to try a different course.",
+  "actions": [
+    ["Grow twice", "Output N0", "Capacity N6"],
+    ["F", "C", "Finish selection"],
+    ["Tile F", "N6", "Here"],
+    ["Tile C", "N6", "Here"],
+    ["Resolve threats"],
+    ["Grow & draft", "Output N0", "E"],
+    ["E", "B", "Finish selection"],
+    ["Tile E", "N8", "Here"],
+    ["Tile B", "N0", "Here"],
+    ["Resolve threats"],
+    ["Grow twice", "Capacity N3", "Output N3"],
+    ["D", "A", "Finish selection"],
+    ["Tile D", "N0", "Here"],
+    ["Tile A", "N0", "Here"],
+    ["Resolve threats"],
+    ["Grow & draft", "Capacity N1", "H"],
+    ["H", "Finish selection"],
+    ["Tile H", "N2", "Here"],
+    ["Resolve threats"],
+    ["Grow twice", "Output N1", "Capacity N1"],
+    ["Finish selection"],
+    ["Resolve threats"],
+    ["Recover"],
+    ["F", "B", "H", "E", "Finish selection"]
+  ],
+  "filed": [
+    ["Tile F", "N1", "Here"],
+    ["Tile B", "N0", "Here"],
+    ["Tile H", "N2", "Here"]
+  ]
+}

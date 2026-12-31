@@ -1,13 +1,14 @@
+import { countyOf } from "./counties.js";
 import { account, figures, sites, SIDE } from "./scenes.js";
 import { recorded } from "./rules.js";
 
 // Both paintings remain mounted during a swipe. Only the clip changes.
 export function comparison(state) {
-  return `<div class="comparison">
+  return `<div class="comparison plate-${state.county ?? "jianze"}">
     <div class="inspection-tools">
       <select aria-label="Inspect town">
         <option value="">Full district</option>
-        ${sites.map(({name},i)=>`<option value="${i}">${name}</option>`).join("")}
+        ${countyOf(state).names.map((name,i)=>`<option value="${i}">${name}</option>`).join("")}
       </select>
       <label><input type="checkbox">Side by side</label>
     </div>

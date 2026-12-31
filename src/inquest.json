@@ -1,0 +1,20 @@
+{
+  "name": "The pass at dusk",
+  "county": "shouguan",
+  "brief": "A riot at Dongbao may be sent down the road to Shouguan. Xibao has fallen quiet since an earlier Outbreak. Your next dispatch brings an inspection. Choose the official who will read it.",
+  "actions": [
+    ["Grow twice", "Output N1", "Capacity N1"],
+    ["F", "C", "Finish selection"],
+    ["Tile F", "N1", "Here"],
+    ["Tile C", "N0", "Here"],
+    ["Resolve threats"],
+    ["Grow twice", "Capacity N5", "Capacity N5"],
+    ["D", "B", "Finish selection"],
+    ["Tile D", "N0", "Here"],
+    ["Tile B", "N2", "Here"],
+    ["Resolve threats"],
+    ["Grow & draft", "Output N5", "E"],
+    ["A", "E", "Finish selection"],
+    ["Tile A", "N2", "Here"]
+  ]
+}

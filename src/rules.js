@@ -1,15 +1,7 @@
 import { range, zeros, take, sum, hit } from "./util.js";
-export const edges = [
-  [1, 3, 4],
-  [0, 2, 4],
-  [1, 5, 4],
-  [0, 4, 6],
-  [0, 1, 2, 3, 5, 6, 7, 8],
-  [2, 4, 8],
-  [3, 4, 7],
-  [4, 6, 8],
-  [4, 5, 7],
-];
+import { counties, countyOf, roll } from "./counties.js";
+import { inspectors, files, firstFile, tieBreak, record } from "./records.js";
+export const edges = counties.jianze.roads;
 const costs = { A: 1, B: 1, C: 0, D: 2, E: 2, F: 3, G: 1, H: 2 };
 // Held tiles (from Hex Grid): one selected tile may be held. It is paid for now
 // and resolves after the threat phase, aimed at the post-threat board.
@@ -29,13 +21,24 @@ export const dispatchCredit = { B: 1, C: 1, E: 3, F: 1, H: 1 };
 // so that one dispatch can call for at most one visit.
 export const inspectionPolicy = { interval: 6, penalty: 1 };
 
-export function initial(seed = 1, government = "original") {
+export function initial(
+  seed = 1,
+  government = "original",
+  county = "jianze",
+  inspector = "accountant",
+) {
   if (!Object.hasOwn(governments, government))
     throw Error("Unknown government");
+  if (!Object.hasOwn(counties, county)) throw Error("Unknown county");
+  if (!Object.hasOwn(inspectors, inspector)) throw Error("Unknown inspector");
+  const district = counties[county];
   return {
     seed,
+    county,
+    archive: [],
     government,
     ...(government === "censor" && {
+      inspector,
       censor: { progress: 0, outstanding: zeros(9), inspections: [] },
     }),
     turn: 1,
@@ -45,29 +48,29 @@ export function initial(seed = 1, government = "original") {
     phase: "Growth",
     Output: 0,
     Capacity: 0,
-    presence: [0, 0, 0, 0, 1, 0, 0, 0, 0],
-    threats: [[2], [], [1], [], [], [], [], [], [2]],
+    presence: [...district.officials],
+    threats: district.unrest.map((tiers) => [...tiers]),
     shield: zeros(9),
     bonus: [],
-    ready: [..."ABCD"],
+    ready: county === "jianze" ? [..."ABCD"] : [..."ABCDF"],
     spent: [],
-    pool: [..."EFGH"],
+    pool: county === "jianze" ? [..."EFGH"] : [..."EGH"],
     selected: [],
     held: null,
     heldPresence: null,
   };
 }
-function reachable(p, r, min = 1) {
+function reachable(edges, p, r, min = 1) {
   let nodes = range(9).filter((n) => p[n] >= min);
   while (r--)
     nodes = [...new Set([...nodes, ...nodes.flatMap((n) => edges[n])])];
   return nodes.sort();
 }
 // The townships an order can be aimed at, from officials posted as given.
-export function reach(presence, t) {
+export function reach(presence, t, edges = counties.jianze.roads) {
   const radius = { A: 1, B: 1, C: 0, D: 1, E: 1, F: 0, G: 2, H: 1 }[t],
-    targets = reachable(presence, radius, t === "F" ? 2 : 1);
-  if (t === "D") targets.push(...reachable(presence, 2, 2));
+    targets = reachable(edges, presence, radius, t === "F" ? 2 : 1);
+  if (t === "D") targets.push(...reachable(edges, presence, 2, 2));
   return [...new Set(targets)].sort();
 }
 const tracks = (s) =>
@@ -78,20 +81,21 @@ function place(s, label) {
   s.presence[+n]++;
 }
 export function choices(s) {
+  const edges = countyOf(s).roads;
   const out = [];
   if (s.phase === "Growth") {
     out.push(["Recover"]);
     for (const k of tracks(s))
-      for (const n of reachable(s.presence, 2))
+      for (const n of reachable(edges, s.presence, 2))
         for (const t of s.pool.length ? s.pool.slice(0, 2) : ["+2 currency"])
           out.push(["Grow & draft", k + " N" + n, t]);
     for (const k of tracks(s))
-      for (const n of reachable(s.presence, 1)) {
+      for (const n of reachable(edges, s.presence, 1)) {
         const copy = { ...s, presence: [...s.presence] },
           first = k + " N" + n;
         place(copy, first);
         for (const l of tracks(copy))
-          for (const m of reachable(copy.presence, 1))
+          for (const m of reachable(edges, copy.presence, 1))
             out.push(["Grow twice", first, l + " N" + m]);
       }
     return out;
@@ -123,7 +127,7 @@ export function choices(s) {
       held && HELD_RANGE_FROM === "before" && s.heldPresence
         ? s.heldPresence
         : s.presence,
-    targets = reach(from, t);
+    targets = reach(from, t, edges);
   for (const n of targets) {
     const dest =
       (t === "C" && s.threats[n].includes(1)) ||
@@ -190,37 +194,51 @@ export function resolve(s, [a, b, c, ...rest]) {
     if (!s.result) endTurn(s);
     return;
   }
-  const sets = [
-      [0, 4, 8],
-      [1, 3, 5],
-      [2, 6, 7],
-    ],
-    i = s.turn % 3;
-  for (const n of sets[i]) {
+  const { wealth, roads } = countyOf(s);
+  for (const n of roll(s)) {
     const power = sum(s.threats[n]);
     if (power - s.shield[n] >= 2) {
       s.scars++;
+      const relief = wealth[n] < 0 && s.currency > 0 ? 1 : 0;
+      s.currency -= relief;
+      record(s, { type: "outbreak", town: n, relief });
       s.presence[n] = Math.max(0, s.presence[n] - 1);
       if (s.scars >= 5 || !sum(s.presence)) {
         s.result = "Defeat";
         return;
       }
-    } else if (
-      power >= 2 &&
-      (s.government === "backed" || s.bonus.includes(n))
-    ) {
+      continue;
+    }
+    if (wealth[n] > 0 && s.presence[n]) {
+      s.currency++;
+      record(s, { type: "levy", town: n });
+    }
+    if (power >= 2 && (s.government === "backed" || s.bonus.includes(n))) {
       meter(s, 2);
+      record(s, {
+        type: "report",
+        town: n,
+        order: "block",
+        supported: true,
+        remaining: s.threats[n].length,
+      });
       check(s);
       if (s.result) return;
     }
   }
-  for (const n of sets[(i + 1) % 3])
-    if (s.threats[n].length)
-      s.threats[n].push(s.threats[n].includes(2) ? 3 : 2);
-  const spawn = sets[(i + 2) % 3].find((n) =>
-    edges[n].some((i) => s.threats[i].length),
+  for (const n of roll(s, 1)) {
+    if (!s.threats[n].length) continue;
+    const tier = s.threats[n].includes(2) ? 3 : 2;
+    s.threats[n].push(tier);
+    record(s, { type: "escalation", town: n, tier });
+  }
+  const spawn = roll(s, 2).find((n) =>
+    roads[n].some((i) => s.threats[i].length),
   );
-  if (spawn !== undefined) s.threats[spawn].push(1);
+  if (spawn !== undefined) {
+    s.threats[spawn].push(1);
+    record(s, { type: "petition", town: spawn, tier: 1 });
+  }
   if (s.held) s.phase = "Held";
   else endTurn(s);
 }
@@ -233,12 +251,7 @@ function endTurn(s) {
   else s.turn++;
 }
 // A visit closes only the local file. The district clock carries excess
-// credit forward independently. Equal files are heard in register order.
-export function leadingTown(outstanding) {
-  const high = Math.max(...outstanding);
-  return high ? outstanding.indexOf(high) : -1;
-}
-
+// credit forward independently. Seal the evidence before closing the file.
 function fileReport(s, n, amount) {
   meter(s, amount);
   if (s.government !== "censor") return;
@@ -248,7 +261,9 @@ function fileReport(s, n, amount) {
   ledger.progress += amount;
   if (ledger.progress >= interval) {
     ledger.progress -= interval;
-    const town = leadingTown(ledger.outstanding);
+    const rows = files(s);
+    const file = firstFile(rows);
+    const { town } = file;
     const incidents = [...s.threats[town]];
     const censure = incidents.length ? penalty : 0;
     ledger.inspections.push({
@@ -259,6 +274,8 @@ function fileReport(s, n, amount) {
       merit: s.meter,
       censure,
     });
+    const tie = tieBreak(rows, file);
+    record(s, { type: "visit", ...file, ...(tie && { tie }), censure });
     ledger.outstanding[town] = 0;
     s.scars += censure;
     if (s.scars >= 5) s.result = "Defeat";
@@ -272,22 +289,57 @@ function playTile(s, t, a, b, c) {
   take(s.ready, t);
   s.spent.push(t);
   if (a !== "Spend tile") {
+    const edges = countyOf(s).roads;
     const backed = s.government === "backed";
-    const suppress = (town, damage) =>
-      meter(s, hit(town, damage, backed ? 1 : 0));
+    const before = s.meter;
+    let moved;
+    let removed = 0;
+    const suppress = (index, damage) => {
+      const town = s.threats[index];
+      const count = town.length;
+      const points = hit(town, damage, backed ? 1 : 0);
+      meter(s, points);
+      const countRemoved = count - town.length;
+      removed += countRemoved;
+      // Neighbouring petitions and uncredited work still belong in the
+      // local register. They do not constitute an assurance to the court.
+      if (countRemoved && (index !== n || (t === "D" && !points)))
+        record(s, {
+          type: "suppression",
+          town: index,
+          removed: countRemoved,
+          order: t,
+        });
+    };
     if (t === "A" || t === "G") s.shield[n] += t === "A" ? 2 : 3;
     if (t === "G") s.bonus.push(n);
-    if (t === "B" || t === "D") suppress(targets, t === "B" ? 1 : 2);
+    if (t === "B" || t === "D") suppress(n, t === "B" ? 1 : 2);
     if (t === "C" || t === "E") {
       const tier = t === "C" ? 1 : 2;
-      if (take(targets, tier)) s.threats[d].push(tier);
+      if (take(targets, tier)) {
+        s.threats[d].push(tier);
+        moved = { to: d, tier };
+      }
     }
     if (t === "F") {
       if (take(targets, 3)) meter(s, 2);
       else for (let i = 0; i < 2; i++) if (take(targets, 2)) meter(s, 1);
     }
-    if (t === "H") for (const j of [n, ...edges[n]]) suppress(s.threats[j], 1);
-    if (!backed && dispatchCredit[t]) fileReport(s, n, dispatchCredit[t]);
+    if (t === "H") for (const j of [n, ...edges[n]]) suppress(j, 1);
+    const credit = backed ? 0 : dispatchCredit[t] || 0;
+    const reported = credit || s.meter > before;
+    if (reported || moved) {
+      record(s, {
+        type: reported ? "report" : "transfer",
+        town: n,
+        order: t,
+        ...moved,
+        supported: s.meter > before || removed > 0,
+        remaining: targets.length,
+        credit,
+      });
+    }
+    if (credit) fileReport(s, n, credit);
   }
   if (!s.result) check(s);
 }

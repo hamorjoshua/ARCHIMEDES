@@ -1,7 +1,17 @@
 import "./style.css";
 import "./game.css";
 import "./atlas.css";
+import "./counties.css";
+import { counties, countyOf, fiscalRule } from "./counties.js";
+import { inspectors } from "./records.js";
+import {
+  archiveIndex,
+  fileHistory,
+  contradictions as collectionNotes,
+} from "./archive.js";
 import cases from "./cases.json";
+import inquest from "./inquest.json";
+import wufeng from "./wufeng.json";
 import { name as title, goal } from "./info.js";
 import { initRun, legalActions, simulateAction } from "./engine.js";
 import {
@@ -13,7 +23,7 @@ import {
 } from "./atlas.js";
 import { comparison, bindComparison } from "./compare.js";
 import {
-  commission,
+  commissionFor,
   instruction,
   memorialEntry,
   draftMemorial,
@@ -25,6 +35,7 @@ import {
   guide,
   actionLabel,
   makeMemorial,
+  restoreArchive,
   townshipRegister,
   describe,
   stats,
@@ -33,9 +44,12 @@ import {
 
 import {
   appointment,
+  portrait,
+  countyBrief,
   docket,
   ledger,
   mandateText,
+  memoryRule,
   newInspection,
   inspectionNotice,
 } from "./government.js";
@@ -44,7 +58,7 @@ import { HELD_RANGE_FROM, governments } from "./rules.js";
 const $ = (selector) => document.querySelector(selector);
 const key = "tactile-uncoverer-save-v1";
 let appointmentOnHold,
-  caseIndex,
+  activeCase,
   layer,
   previousLayer,
   state,
@@ -56,12 +70,24 @@ let appointmentOnHold,
   records = [],
   memorials = [],
   saved = true;
+const localTown = (n) => Number.isInteger(n) && n >= 0 && n < 9;
 try {
   const cache = localStorage.getItem(key);
   // Saved positions contain game identifiers and numbers, never HTML markup.
   const stored = cache && !/[<>&]/.test(cache) ? JSON.parse(cache) : null;
   if (
     stored &&
+    Object.hasOwn(counties, stored.county ?? "jianze") &&
+    Object.hasOwn(inspectors, stored.inspector ?? "accountant") &&
+    (stored.archive == null ||
+      (Array.isArray(stored.archive) &&
+        stored.archive.every(
+          (e) =>
+            e &&
+            localTown(e.town) &&
+            Number.isInteger(e.turn) &&
+            (e.to == null || localTown(e.to)),
+        ))) &&
     Object.hasOwn(governments, stored.government ?? "original") &&
     (["Victory", "Defeat"].includes(stored.result) ||
       legalActions(stored).length)
@@ -84,6 +110,10 @@ try {
         (entry) =>
           entry &&
           typeof entry.subject === "string" &&
+          (entry.register == null || typeof entry.register === "string") &&
+          (entry.inspection == null || localTown(entry.inspection.town)) &&
+          (entry.county == null || entry.county === stored.county) &&
+          (entry.inspector == null || entry.inspector === stored.inspector) &&
           Number.isInteger(entry.turn) &&
           Number.isInteger(entry.gain) &&
           Number.isInteger(entry.assessment) &&
@@ -96,6 +126,9 @@ try {
 }
 state ??= initRun();
 state.government ??= "original";
+state.county ??= "jianze";
+restoreArchive(state, memorials);
+if (state.censor) state.inspector ??= "accountant";
 const modal = $("dialog");
 const nav = (cmd, glyph, label) =>
   `<button data-cmd="${cmd}" aria-label="${label}">${icon(glyph)}<span>${label}</span></button>`;
@@ -160,7 +193,7 @@ function atlasEntry() {
     <p class="overline">The Great Pacification</p>
     <h2>The Atlas of Perfect Harmony</h2>
     </div>
-    ${instruction(standard(state))}
+    ${instruction(standard(state), "Imperial Secretariat", state)}
     ${atlasKey(state)}
     ${tally()}
     <p class="merit-note">${meritDefinition}</p>
@@ -189,7 +222,7 @@ function planner(p, result, caution) {
     <h2>${p.title}</h2>
     <p class="prompt">${p.prompt}</p></div>
     <div class="controls">${p.controls}</div>
-    ${next ? draftMemorial(makeMemorial(state, plan, next)) : ""}
+    ${next ? draftMemorial(makeMemorial(state, plan, next), state, next) : ""}
     <div class="dock ${caution ? "caution" : ""}">
     ${report ? `<button class="outlook" data-cmd="preview" aria-label="Forecast. ${esc(report.summary)}">${icon(caution ? "triangle-alert" : "eye")}<span>${result ? `<b>${result} · </b>` : ""}${esc(report.summary)}</span>${icon("chevron-right")}</button>` : ""}
     ${
@@ -234,16 +267,36 @@ function render() {
     inAtlas || draft.cell || draft.first
       ? ""
       : award
-        ? memorialEntry(award)
+        ? memorialEntry(award, state)
         : opening
-          ? commission
+          ? commissionFor(state)
           : "";
   const page =
     (appointmentOnHold
-      ? `<div class="practice"><b>Practice · ${cases[caseIndex].name}</b>
-      <button data-cmd="retry">Retry</button><button data-cmd="resume">Return to term</button></div>`
+      ? `<div class="practice"><b>Practice · ${activeCase.name}</b>
+      ${activeCase.filed ? `<button data-cmd="reconsider">${activeCase.morning ? "Return to the final dispatch" : "Reopen the morning"}</button>` : ""}
+      <button data-cmd="retry">Retry</button><button data-cmd="cases">Cases</button><button data-cmd="resume">Return to term</button></div>`
       : "") +
-    docket(state, next) +
+    docket(state, next, !!appointmentOnHold) +
+    (appointmentOnHold &&
+    activeCase.filed &&
+    !records.length &&
+    !draft.cell &&
+    !inAtlas
+      ? `<div class="breach"><p>${
+          activeCase.morning
+            ? "In the original record, Zhulin received imperial assistance. Arrests followed at Wufeng and a proclamation at Baiquan. The orders are paid for. Their destinations are yours to change."
+            : "The seals are due today. Read the Wufeng file before you send your last assurance."
+        }</p>
+     <button class="file-link" data-file="0">Read the Wufeng file</button></div>`
+      : "") +
+    (!inAtlas &&
+    !draft.cell &&
+    !draft.first &&
+    records[0]?.contradictions?.length
+      ? `<div class="breach"><p class="overline">Return from collection</p>${records[0].contradictions.map((line) => `<p>${esc(line)}</p>`).join("")}
+      <button class="file-link" data-cmd="memorials">Trace earlier assurances</button></div>`
+      : "") +
     notice +
     (done ? verdict() : inAtlas ? atlasEntry() : planner(p, result, caution));
   game.innerHTML = `<section class="table" aria-label="${inAtlas ? "The Atlas of Perfect Harmony" : "Yamen Register and tax calendar"}">${p.board}</section>
@@ -291,7 +344,9 @@ function commit() {
   const subject = actionLabel(state, plan);
   const memorial = makeMemorial(state, plan, next);
   if (memorial) memorials.unshift(memorial);
-  records.unshift({ label: subject, memorial, ...report });
+  const contradictions =
+    state.phase === "Threat" ? collectionNotes(state, next) : [];
+  records.unshift({ label: subject, memorial, contradictions, ...report });
   records.length = Math.min(records.length, 50);
   state = next;
   save();
@@ -308,7 +363,7 @@ function commit() {
 }
 // Rebuild practice positions through the legal engine. Nothing in a case
 // touches the player's term, even when device storage is unavailable.
-function startCase(index) {
+function startCase(item) {
   appointmentOnHold ??= {
     state,
     draft,
@@ -317,11 +372,15 @@ function startCase(index) {
     layer,
     previousLayer,
   };
-  caseIndex = index;
-  state = initRun(1, "censor");
+  activeCase = item;
+  state = initRun(1, "censor", item.county, item.inspector);
   records = [];
   memorials = [];
-  for (const action of cases[index].actions) {
+  const actions =
+    item.filed && !item.morning
+      ? [...item.actions, ...item.filed]
+      : item.actions;
+  for (const action of actions) {
     const after = simulateAction(state, action);
     const entry = makeMemorial(state, action, after);
     if (entry) memorials.unshift(entry);
@@ -334,7 +393,12 @@ function startCase(index) {
 
 function restart() {
   modal.close();
-  state = initRun(1, $('input[name="government"]:checked').value);
+  state = initRun(
+    1,
+    $('input[name="government"]:checked').value,
+    $('input[name="county"]:checked').value,
+    $('input[name="inspector"]:checked').value,
+  );
   records = [];
   memorials = [];
   save();
@@ -346,12 +410,30 @@ const commands = {
     show(
       "Censorate case files",
       `<p>Practise a decision from a recorded term. Your own appointment is set aside. Practice moves are never saved.</p>
+      <section class="trial"><p class="overline">Shouguan · Period three</p>
+      <h3>${inquest.name}</h3><p>${inquest.brief}</p>
+      <div class="trial-picks">${Object.entries(inspectors)
+        .map(
+          ([key, officer]) =>
+            `<button data-inquest="${key}">${portrait(key)}<b>${officer.title}</b><small>${officer.name}</small></button>`,
+        )
+        .join("")}</div></section>
+      <p class="overline">Yunling · The Magistrate · Period six</p>
+      <button class="late-case" data-cmd="wufeng">${portrait(wufeng.inspector)}
+        <span><b>${wufeng.name}</b><small>${wufeng.brief}</small></span></button>
+      <p class="overline">Jianze · The Accountant</p>
       <div class="menu">${cases.map((item, i) => `<button data-case="${i}"><strong>${item.name}</strong><small>${item.brief}</small></button>`).join("")}</div>
       ${appointmentOnHold ? '<button class="wide" data-cmd="resume">Return to term</button>' : ""}`,
     );
   },
+  wufeng() {
+    startCase(wufeng);
+  },
+  reconsider() {
+    startCase({ ...activeCase, morning: !activeCase.morning });
+  },
   retry() {
-    startCase(caseIndex);
+    startCase(activeCase);
   },
   resume() {
     modal.close();
@@ -366,9 +448,10 @@ const commands = {
     show("Censorate ledger", ledger(state));
   },
   guide() {
+    const county = countyOf(state);
     show(
       "How to play",
-      `<p class="intro">${esc(goal)}</p><h3>${governments[state.government]}</h3><p>${mandateText(state.government)}</p>${guide.map(([name, text], i) => `<div class="step"><span>${i + 1}</span><div><h3>${esc(name)}</h3><p>${esc(text)}</p></div></div>`).join("")}
+      `<p class="intro">${esc(goal.replace("Jianze", county.name))}</p><h3>${governments[state.government]}</h3><p>${mandateText(state.government, state.inspector)}</p>${guide.map(([name, text], i) => `<div class="step"><span>${i + 1}</span><div><h3>${esc(name)}</h3><p>${esc(text.replace("Jianze", county.name))}</p></div></div>`).join("")}
  <p class="event">Select an instruction to see its forecast. Open the forecast for town details. Use the arrow to enter the instruction in the register.</p>
  <button class="wide" data-cmd="rules">Full rules ${icon("chevron-right")}</button>`,
     );
@@ -376,8 +459,24 @@ const commands = {
   rules() {
     show(
       "Full rules",
-      `<div class="handbook"><section><h3>${governments[state.government]}</h3><p>${mandateText(state.government)}</p></section>${$("#rule-text").innerHTML}</div>`,
+      `<div class="handbook"><section><h3>${governments[state.government]}</h3><p>${mandateText(state.government, state.inspector)}</p><h3>Memorials and township files</h3><p>${memoryRule}</p></section>${$("#rule-text").innerHTML}</div>`,
     );
+    const county = countyOf(state);
+    if (state.county !== "jianze") {
+      const panel = $("#body .handbook");
+      panel.innerHTML = panel.innerHTML.replaceAll("Jianze", county.name);
+      const names = (row) => row.map((i) => county.names[i]).join(", ");
+      panel.querySelector("[data-district]").innerHTML =
+        `<h3>${county.name} at your appointment</h3>
+        <p>${county.history}</p><p>Follow the dotted roads on the Register. The starting town counts within range. See the gazetteer for every connection.</p><p>${fiscalRule}</p>
+        <p>Request imperial assistance is on hand from the start. Adopt the remaining three measures in roster order.</p>`;
+      panel.querySelector("[data-calendar]").textContent =
+        `In period one, ${names(county.calendar[0])} collect. ${names(county.calendar[1])} escalate. ${names(county.calendar[2])} receive new petitions. Next period the escalation group collects, the petition group escalates and the former collection group receives petitions. Repeat this rotation.`;
+      const order = panel.querySelector("[data-order-f]");
+      panel
+        .querySelector("[data-hand]")
+        .append(order, order.nextElementSibling);
+    }
     if (state.government === "backed")
       $("#body")
         .querySelectorAll("[data-report]")
@@ -403,20 +502,22 @@ const commands = {
     bindComparison($("#body"), state);
   },
   towns() {
-    show("Gazetteer of Jianze", townshipRegister(state));
+    show("Gazetteer of " + countyOf(state).name, townshipRegister(state));
   },
   memorials() {
     show(
       "Memorials to court",
-      (memorials.length
-        ? memorials.map(memorialEntry).join("")
-        : "<p>No memorials are on file for this term.</p>") + commission,
+      archiveIndex(state) +
+        (memorials.length
+          ? memorials.map((entry) => memorialEntry(entry, state)).join("")
+          : "<p>No memorials are on file for this term.</p>") +
+        commissionFor(state),
     );
   },
   menu() {
     show(
       title,
-      `<div class="menu">${nav("guide", "book-open", "How to play") + nav("rules", "scroll-text", "Full rules") + nav("review", "history", "Office journal") + nav("towns", "map", "District gazetteer") + nav("memorials", "scroll-text", "Memorials to court") + nav("cases", "book-open", "Censorate case files") + nav("inspect", "scan", "Inspect current position") + nav("restart", "rotate-ccw", appointmentOnHold ? "Choose another case" : "Government & new term")}</div><p class="foot">${saved ? "Your term saves automatically on this device. Practice moves are temporary." : "Storage unavailable."}</p>`,
+      `<div class="menu">${nav("guide", "book-open", "How to play") + nav("rules", "scroll-text", "Full rules") + nav("review", "history", "Office journal") + nav("towns", "map", "District gazetteer") + nav("memorials", "scroll-text", "Memorials to court") + (state.censor ? nav("ledger", "scroll-text", "Censorate ledger") : "") + nav("cases", "book-open", "Censorate case files") + nav("inspect", "scan", "Inspect current position") + nav("restart", "rotate-ccw", appointmentOnHold ? "Choose another case" : "County, government & new term")}</div><p class="foot">${saved ? "Your term saves automatically on this device. Practice moves are temporary." : "Storage unavailable."}</p>`,
     );
   },
   review() {
@@ -441,7 +542,7 @@ const commands = {
     if (next)
       show(
         "Instruction forecast",
-        `<h3>${esc(actionLabel(state, plan))}</h3>${details(report)}${inspectionNotice(newInspection(state, next))}${next.result ? `<strong>${next.result} · ${ending(next)}</strong>` : ""}<details><summary>Projected position</summary><pre>${esc(JSON.stringify(next, null, 2))}</pre></details>`,
+        `<h3>${esc(actionLabel(state, plan))}</h3>${details(report)}${inspectionNotice(newInspection(state, next), next)}${next.result ? `<strong>${next.result} · ${ending(next)}</strong>` : ""}<details><summary>Projected position</summary><pre>${esc(JSON.stringify(next, null, 2))}</pre></details>`,
       );
   },
   clear() {
@@ -452,7 +553,7 @@ const commands = {
     if (next?.result === "Defeat")
       show(
         "This closes your term",
-        `${inspectionNotice(newInspection(state, next))}<p>${ending(next)}</p><button class="wide" data-cmd="close">Revise plan</button><button class="primary" data-cmd="accept">Accept defeat</button>`,
+        `${inspectionNotice(newInspection(state, next), next)}<p>${ending(next)}</p><button class="wide" data-cmd="close">Revise plan</button><button class="primary" data-cmd="accept">Accept defeat</button>`,
       );
     else commit();
   },
@@ -464,9 +565,10 @@ const commands = {
     if (appointmentOnHold) return commands.cases();
     show(
       "Take office",
-      `${appointment(state.government)}
-      ${state.turn === 1 && state.phase === "Growth" ? "" : "<p>Beginning a new term replaces the current appointment and its memorials.</p>"}
-      <button class="primary" data-cmd="new">Begin a new term</button><button class="wide" data-cmd="close">Cancel</button>`,
+      `${appointment(state)}
+      <div class="appointment-actions">
+      ${state.turn === 1 && state.phase === "Growth" ? "" : "<p>This replaces your current term and its memorials.</p>"}
+      <button class="primary" data-cmd="new">Begin a new term</button><button class="wide" data-cmd="close">Cancel</button></div>`,
     );
   },
   new: restart,
@@ -597,6 +699,12 @@ document.addEventListener(
   },
   true,
 );
+modal.addEventListener("change", ({ target }) => {
+  if (target.name === "county")
+    $("#county-brief").innerHTML = countyBrief(target.value);
+  if (target.name === "government")
+    $(".choose-inspector").hidden = target.value !== "censor";
+});
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".map-key summary"))
     $(".map-key")?.removeAttribute("open");
@@ -633,7 +741,22 @@ document.addEventListener("click", (e) => {
       if (target?.getBoundingClientRect().bottom > innerHeight)
         target.scrollIntoView({ block: "nearest" });
     }
-  } else if (b.dataset.case !== undefined) startCase(Number(b.dataset.case));
+  } else if (b.dataset.file !== undefined) {
+    const town = Number(b.dataset.file);
+    show(
+      countyOf(state).names[town] + " · Local file",
+      fileHistory(state, town, memorials),
+    );
+  } else if (b.dataset.memorial !== undefined) {
+    show(
+      "Memorial to court",
+      memorialEntry(memorials[Number(b.dataset.memorial)], state) +
+        '<button class="wide" data-cmd="memorials">All memorials</button>',
+    );
+  } else if (b.dataset.inquest)
+    startCase({ ...inquest, inspector: b.dataset.inquest });
+  else if (b.dataset.case !== undefined)
+    startCase(cases[Number(b.dataset.case)]);
   else if (b.dataset.cmd) commands[b.dataset.cmd]();
 });
 refresh();

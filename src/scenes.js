@@ -65,7 +65,10 @@ export function arrange(state, town) {
   const incidents = state.threats[town];
   const active = [1, 2, 3].filter(tier => incidents.includes(tier));
   return active.map((tier, i) => {
-    const cast = casts[tier-1][town];
+    // Yunling's cross-valley road links Zhulin and Chaping. Use the
+    // village procession at Chaping so each end has a distinct scene.
+    const cast = state.county === "yunling" && town === 3 && tier === 3
+      ? "village" : casts[tier-1][town];
     const [x, y, width] = sites[town].slots[active.length-1][i];
     return {
       tier, cast, x, y, width,

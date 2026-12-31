@@ -1,7 +1,10 @@
+import { fileLink, newEntries } from "./archive.js";
+import { focusFile } from "./records.js";
 import { districtIntro, placeNote, localNames } from "./gazetteer.js";
 import { caption, esc, icon, pick, option, row, sum } from "./pieces.js";
-import { map, town, townships, unrest, tierChanges } from "./map.js";
-import { atlasLevel, dispatchCredit, edges, holdable, reach } from "./rules.js";
+import { countyOf, townAt, fiscalRule, wealthLabel, roll } from "./counties.js";
+import { map, unrest, tierChanges } from "./map.js";
+import { atlasLevel, dispatchCredit, holdable, reach } from "./rules.js";
 import { facade, landscape, legend } from "./facades.js";
 import { atlas, meritDefinition, standards, tierGoal } from "./atlas.js";
 import { simulateAction } from "./engine.js";
@@ -117,14 +120,8 @@ const calendar = [
   ["Escalation", "trending-up"],
   ["New petitions", "sprout"],
 ];
-const sets = [
-  [0, 4, 8],
-  [1, 3, 5],
-  [2, 6, 7],
-];
-function calendarEvent(n, turn) {
-  const group = sets.findIndex((set) => set.includes(n));
-  return calendar[(group - (turn % 3) + 3) % 3];
+function calendarEvent(n, s) {
+  return calendar.find((_, i) => roll(s, i).includes(n));
 }
 export const stats = (s) => [
   ["Period", s.turn, 10, "calendar"],
@@ -141,7 +138,7 @@ export const stats = (s) => [
 ];
 export function ending(s) {
   if (s.result === "Victory")
-    return "The entry for Jianze Xian has been received and certified.\n\nThe people are content. The roads are safe. The fields are tended.\n\nThus is the wisdom of His Majesty’s government recorded for posterity.";
+    return `The entry for ${countyOf(s).name} Xian has been received and certified.\n\nThe people are content. The roads are safe. The fields are tended.\n\nThus is the wisdom of His Majesty’s government recorded for posterity.`;
   if (s.scars >= 5)
     return "Five marks of Censure. The court has dismissed you from office.";
   if (sum(s.presence) === 0)
@@ -175,6 +172,7 @@ export function memorialText(subject) {
     H: `At ${place} and in the neighbouring towns, the people assembled to hear the proclamation with due reverence.`,
   };
   return {
+    id,
     title: id ? orderName(id) : order,
     route: route.join(" → "),
     transfer:
@@ -188,12 +186,55 @@ export function memorialText(subject) {
   };
 }
 
+// Before local files were saved, only successful memorials survived a
+// reload. Recover known routes and visits without guessing old incidents,
+// failures at collection or the places protected by a general tax award.
+export function restoreArchive(s, memorials) {
+  if (s.archive) return;
+  s.archive = [];
+  const { names } = countyOf(s);
+  for (const entry of [...memorials].reverse()) {
+    const { id, route, transfer } = memorialText(entry.subject);
+    const [town, to] = route.split(" → ").map((name) => names.indexOf(name));
+    if (!id || town < 0) continue;
+    entry.from = s.archive.length;
+    const supported =
+      transfer || entry.register?.startsWith("No change")
+        ? false
+        : entry.register?.includes(" removed at ")
+          ? true
+          : null;
+    s.archive.push({
+      type: "report",
+      turn: entry.turn,
+      town,
+      order: id,
+      credit: entry.credit ?? 0,
+      supported,
+      ...(transfer && to >= 0 && { to, tier: id === "E" ? 2 : 1 }),
+    });
+    if (entry.inspection) {
+      const { town, credit, censure } = entry.inspection;
+      s.archive.push({
+        type: "visit",
+        turn: entry.turn,
+        town,
+        credit,
+        censure,
+        priority: credit,
+      });
+    }
+    entry.through = s.archive.length;
+  }
+}
+
 // Preserve the local outcome at dispatch time. Later moves may change the
 // same town, and a successful memorial need not have changed it at all.
 export function makeMemorial(s, action, next) {
   const gain = next.meter - s.meter;
   if (gain <= 0) return null;
   const subject = actionLabel(s, action);
+  const townships = countyOf(s).names;
   let register = memorialText(subject).transfer;
   if (s.phase === "Threat") {
     register =
@@ -211,7 +252,7 @@ export function makeMemorial(s, action, next) {
     });
     register = changes.length
       ? changes.join(". ") + "."
-      : `No change to unrest at ${town(action[1])}.`;
+      : `No change to unrest at ${townAt(s, action[1])}.`;
   }
   const inspection = newInspection(s, next);
   const credit =
@@ -224,7 +265,11 @@ export function makeMemorial(s, action, next) {
     gain,
     assessment: next.meter,
     ...(credit && { credit }),
-    ...(inspection && { inspection }),
+    county: s.county ?? "jianze",
+    ...(s.inspector && { inspector: s.inspector }),
+    from: s.archive?.length ?? 0,
+    through: next.archive?.length ?? 0,
+    ...(inspection && { inspection, file: next.archive.at(-1) }),
     ...(inspection && next.scars >= 5 && { dismissed: true }),
   };
 }
@@ -265,7 +310,7 @@ export function actionLabel(s, action) {
       ...args.map((value) => {
         if (value.includes(" N")) {
           const [track, node] = value.split(" ");
-          return tracks[track] + " at " + town(node);
+          return tracks[track] + " at " + townAt(s, node);
         }
         return value === "+2 currency" ? "2 strings of cash" : orderName(value);
       }),
@@ -288,7 +333,7 @@ export function actionLabel(s, action) {
     ...action
       .slice(1)
       .filter((node) => node !== "Here")
-      .map(town),
+      .map((node) => townAt(s, node)),
   ].join(" → ");
 }
 
@@ -300,6 +345,8 @@ export function view(
 ) {
   if (layer === "atlas") return { board: atlas(s) };
   const phase = s.phase;
+  const { names: townships, roads } = countyOf(s);
+  const town = (node) => townAt(s, node);
   let title,
     prompt,
     action,
@@ -550,7 +597,7 @@ export function view(
             (a) => a.join() === [...updated, "Finish selection"].join(),
           );
           const keep = updated.includes(held) ? held : null;
-          const within = reach(s.presence, t),
+          const within = reach(s.presence, t, roads),
             names = within.map((n) => townships[n]),
             reaches =
               names.length === 9
@@ -652,7 +699,7 @@ export function view(
     controls = `<div class="schedule">${calendar
       .map(
         ([label, glyph]) =>
-          `<div>${icon(glyph)}<div><strong>${label}</strong><p>${townships.filter((_, i) => calendarEvent(i, s.turn)[0] === label).join(", ")}</p></div></div>`,
+          `<div>${icon(glyph)}<div><strong>${label}</strong><p>${townships.filter((_, i) => calendarEvent(i, s)[0] === label).join(", ")}</p></div></div>`,
       )
       .join("")}</div>`;
     action = m[0];
@@ -688,9 +735,10 @@ export function countyBoard(
   // Collection stops as soon as the game ends. Only preview the Outbreaks
   // the engine actually resolves, in the calendar's register order.
   let marks = after && s.phase === "Threat" ? after.scars - s.scars : 0;
+  const first = focusFile(s, after);
   const grid = map(s, (n) => {
     const node = "N" + n;
-    const [event, glyph] = calendarEvent(n, s.turn);
+    const [event, glyph] = calendarEvent(n, s);
     const erupts =
       marks > 0 &&
       event === "Collection" &&
@@ -706,21 +754,33 @@ export function countyBoard(
         erupts,
         adding: appointed.filter((v) => v === node).length,
         after,
+        first: first?.town === n,
       }),
       active: at.includes(node),
       plan: targets[node],
     };
   });
-  return landscape(grid, layer);
+  return landscape(grid, layer, s);
 }
 
 export function townshipRegister(s) {
+  const {
+    names: townships,
+    roads: edges,
+    wealth,
+    history,
+    script,
+    name,
+  } = countyOf(s);
+  const intro = wealth.some(Boolean)
+    ? `<div class="district-head"><p class="overline">${name} Xian · ${script}</p><p>${history}</p><p>${fiscalRule}</p></div>`
+    : districtIntro;
   return (
-    `${districtIntro}${legend()}<p class="foot">${icon("official")} Officials · ${icon("wall")} Containment. The number beside each incident above is its strength. On the map, × counts repeated incidents.</p>` +
+    `${intro}${legend()}<p class="foot">${icon("official")} Officials · ${icon("wall")} Containment. The number beside each incident above is its strength. On the map, × counts repeated incidents.</p>` +
     townships
       .map((name, n) => {
-        const event = calendarEvent(n, s.turn)[0];
-        return `<section class="entry">${placeNote(name)}<p>${event} · ${unrest(s.threats[n])} (strength ${sum(s.threats[n])}). Officials ${s.presence[n]} · Containment ${s.shield[n]}.</p><small>Roads to ${edges[n].map((i) => townships[i]).join(", ")}.</small></section>`;
+        const event = calendarEvent(n, s)[0];
+        return `<section class="entry">${placeNote(name)}<p>${wealth.some(Boolean) ? wealthLabel(wealth[n]) + " · " : ""}${event} · ${unrest(s.threats[n])} (strength ${sum(s.threats[n])}). Officials ${s.presence[n]} · Containment ${s.shield[n]}.</p><small>Roads to ${edges[n].map((i) => townships[i]).join(", ")}.</small>${fileLink(s, n)}</section>`;
       })
       .join("")
   );
@@ -728,6 +788,7 @@ export function townshipRegister(s) {
 
 export function describe(s, a, n) {
   const details = tierChanges(s, n);
+  const townships = countyOf(s).names;
   const marks = n.scars - s.scars,
     gain = n.meter - s.meter;
   let summary;
@@ -754,10 +815,17 @@ export function describe(s, a, n) {
     }
   } else {
     summary = `${marks ? "+" + marks + " Censure" : "No new Censure"} · ${sum(n.presence)} officials remain`;
+    const change =
+      n.currency -
+      s.currency -
+      (Math.min(2, atlasLevel(n.meter)) - Math.min(2, atlasLevel(s.meter)));
+    if (change)
+      summary += ` · ${change > 0 ? "+" : ""}${change} cash from local accounts`;
     if (gain) details.push(`Town secured · +${gain} Merit`);
   }
   if (Math.min(2, atlasLevel(n.meter)) > Math.min(2, atlasLevel(s.meter)))
     details.push("The court awards a commendation and a string of cash.");
+  details.push(...newEntries(s, n));
   if (newInspection(s, n) && n.scars >= 5)
     details.push("The fifth mark of Censure bars Certification.");
   else details.push("Atlas · " + tierGoal(n));
