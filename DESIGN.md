@@ -164,10 +164,11 @@ Optional and off by default. Sparse: brush on paper, a seal stamp, a gong at a d
 ### 8.2 Measure first [DIRECTION]
 Build a solver or beam-search harness over `rules.js` (pure and deterministic) and report: winning strategies, whether "cook the books" still dominates with held tiles, and how often held tiles are used by strong play. No tuning without owner sign-off.
 
-### 8.3 The meter: backed reports or the censor [OPEN, two experiments]
-The fiction frames the current dominant strategy as cooking the books. Two ways to address it; implement both behind one switch, with the current rule as a third setting:
-- **Backed reports:** the court only believes reports backed by results. Meter comes only from actual work on the board (destroying threats, shields that block attacks); remove the flat meter bonuses from tiles.
-- **The censor:** reports can still be padded (flat bonuses stay), but padding draws a **censor**: a new threat or inspection that targets the most-padded township, so cooking the books becomes a gamble, not a free win. Design details are open; prototype the simplest version.
+### 8.3 Merit and inspections [EXPERIMENTAL]
+
+The magistrate chooses Original, Backed Reports or The Censor when taking office. Original remains the default. Backed Reports rewards actual removals and blocked Outbreaks. The Censor permits inflated dispatches and inspects the town with the largest open file after each six points of report credit. Any remaining incident there costs one Censure before the court checks Certification.
+
+The [three-government study](docs/governments.md) records the experimental parameters and results. Play the Censorate case files to test whether a player sees the risk before dispatch. The long-term choice of government and tuning remain open.
 
 ### 8.4 Variety between runs [OPEN]
 Every run is currently identical. Candidates: seeded starting unrest, a seeded draft order, different counties (layouts) with their own calendars. Nothing chosen. If seeded, the UI must start new runs with a new seed.

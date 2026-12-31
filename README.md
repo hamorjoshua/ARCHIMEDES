@@ -4,6 +4,16 @@ The court has proclaimed the Great Pacification. The Emperor has commissioned *T
 
 Merit is the court’s recognition of your service in the Great Pacification. Each award pairs the local outcome with the account sent to court. Open **Memorials** to reread them alongside the Imperial Secretariat’s instructions.
 
+## Choose a government
+
+Select **Government** above the planner or **Menu → Government & new term**. Each appointment uses one system throughout. Older saves continue under Original.
+
+- **Original** keeps the existing Merit awards, including credit for dispatching an order that changes nothing.
+- **Backed Reports** rewards removing incidents and preventing Outbreaks. A transfer alone earns no Merit.
+- **The Censor** keeps dispatch credit. Each six points bring a visit to the township with the most outstanding credit. Any unrest there costs one Censure before Certification. Open the seals to review the ledger. Striped seals show the pending order.
+
+Try **Menu → Censorate case files → The fifth mark** to play a decision at 15 Merit and 4 Censure. Practice leaves your saved appointment untouched. See the [three-government balance study](docs/governments.md) for results and reproduction commands.
+
 ## Run
 
 Use Node 22.12+ and run `npm ci`, `npm test`, and `npm run dev`. For the installable offline version, run `npm run build` and `npm run preview`.
@@ -21,9 +31,9 @@ After the verdict, compare both views of the final district. The Guide and menu 
 
 ## Interface
 
-The planner in `src/play.js` selects complete actions from `legalActions`. The interface uses `simulateAction` for previews and commits that same result. The existing save key, rules and offline update flow are preserved. The fonts, icons, and original AI-generated illustrations are bundled locally. See `public/NOTICE.txt` for licenses.
+The planner in `src/play.js` selects complete actions from `legalActions`. The interface uses `simulateAction` for previews and commits that same result. The existing save key and offline update flow are preserved. The fonts, icons, and original AI-generated illustrations are bundled locally. See `public/NOTICE.txt` for licenses.
 
-Both halves of `src/art/sedgewater.webp` share an 887 × 887 coordinate system. In `src/scenes.js`, each town has a sign, an inspection crop and positions for one, two or three gatherings. Each of the four figure sheets has three rows (petition, riot, revolt) and three columns (ink, faithful color, imperial reinterpretation). The town and kind select the sheet, so adjacent towns always differ and a saved game needs no new fields. Jianze, the district seat, has its own court scenes. The Atlas and Certification use the same `recorded` rule in `src/rules.js`. Its road network also determines the roads drawn on the Register.
+Both halves of `src/art/sedgewater.webp` share an 887 × 887 coordinate system. In `src/scenes.js`, each town has a sign, an inspection crop and positions for one, two or three gatherings. Each of the four figure sheets has three rows (petition, riot, revolt) and three columns (ink, faithful color, imperial reinterpretation). The town and kind select the sheet, so adjacent towns always differ and the paintings need no separate saved state. Jianze, the district seat, has its own court scenes. The Atlas and Certification use the same `recorded` rule in `src/rules.js`. Its road network also determines the roads drawn on the Register.
 
 Draft offers use roster order. The second growth placement can use the first as presence. Escalation follows the tier-addition rule from Hex Grid.
 

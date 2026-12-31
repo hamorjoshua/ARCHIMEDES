@@ -19,9 +19,25 @@ const costs = { A: 1, B: 1, C: 0, D: 2, E: 2, F: 3, G: 1, H: 2 };
 export const HELD_RANGE_FROM = "after";
 // Shields reset at the end of the turn, so holding one would only waste it.
 export const holdable = (t) => t !== "A" && t !== "G";
-export function initial(seed = 1) {
+export const governments = {
+  original: "Original",
+  backed: "Backed Reports",
+  censor: "The Censor",
+};
+export const dispatchCredit = { B: 1, C: 1, E: 3, F: 1, H: 1 };
+// Experimental. Keep the interval at least as large as a single filing
+// so that one dispatch can call for at most one visit.
+export const inspectionPolicy = { interval: 6, penalty: 1 };
+
+export function initial(seed = 1, government = "original") {
+  if (!Object.hasOwn(governments, government))
+    throw Error("Unknown government");
   return {
     seed,
+    government,
+    ...(government === "censor" && {
+      censor: { progress: 0, outstanding: zeros(9), inspections: [] },
+    }),
     turn: 1,
     currency: 0,
     meter: 0,
@@ -189,7 +205,10 @@ export function resolve(s, [a, b, c, ...rest]) {
         s.result = "Defeat";
         return;
       }
-    } else if (power >= 2 && s.bonus.includes(n)) {
+    } else if (
+      power >= 2 &&
+      (s.government === "backed" || s.bonus.includes(n))
+    ) {
       meter(s, 2);
       check(s);
       if (s.result) return;
@@ -213,6 +232,39 @@ function endTurn(s) {
   if (s.turn === 10) s.result = "Defeat";
   else s.turn++;
 }
+// A visit closes only the local file. The district clock carries excess
+// credit forward independently. Equal files are heard in register order.
+export function leadingTown(outstanding) {
+  const high = Math.max(...outstanding);
+  return high ? outstanding.indexOf(high) : -1;
+}
+
+function fileReport(s, n, amount) {
+  meter(s, amount);
+  if (s.government !== "censor") return;
+  const ledger = s.censor;
+  ledger.outstanding[n] += amount;
+  const { interval, penalty } = inspectionPolicy;
+  ledger.progress += amount;
+  if (ledger.progress >= interval) {
+    ledger.progress -= interval;
+    const town = leadingTown(ledger.outstanding);
+    const incidents = [...s.threats[town]];
+    const censure = incidents.length ? penalty : 0;
+    ledger.inspections.push({
+      turn: s.turn,
+      town,
+      credit: ledger.outstanding[town],
+      incidents,
+      merit: s.meter,
+      censure,
+    });
+    ledger.outstanding[town] = 0;
+    s.scars += censure;
+    if (s.scars >= 5) s.result = "Defeat";
+  }
+}
+
 function playTile(s, t, a, b, c) {
   const n = +(b || "").slice(1),
     d = +(c || "").slice(1),
@@ -220,9 +272,12 @@ function playTile(s, t, a, b, c) {
   take(s.ready, t);
   s.spent.push(t);
   if (a !== "Spend tile") {
+    const backed = s.government === "backed";
+    const suppress = (town, damage) =>
+      meter(s, hit(town, damage, backed ? 1 : 0));
     if (t === "A" || t === "G") s.shield[n] += t === "A" ? 2 : 3;
     if (t === "G") s.bonus.push(n);
-    if (t === "B" || t === "D") meter(s, hit(targets, t === "B" ? 1 : 2));
+    if (t === "B" || t === "D") suppress(targets, t === "B" ? 1 : 2);
     if (t === "C" || t === "E") {
       const tier = t === "C" ? 1 : 2;
       if (take(targets, tier)) s.threats[d].push(tier);
@@ -231,9 +286,8 @@ function playTile(s, t, a, b, c) {
       if (take(targets, 3)) meter(s, 2);
       else for (let i = 0; i < 2; i++) if (take(targets, 2)) meter(s, 1);
     }
-    if (t === "H")
-      for (const j of [n, ...edges[n]]) meter(s, hit(s.threats[j], 1));
-    meter(s, { B: 1, C: 1, E: 3, F: 1, H: 1 }[t] || 0);
+    if (t === "H") for (const j of [n, ...edges[n]]) suppress(s.threats[j], 1);
+    if (!backed && dispatchCredit[t]) fileReport(s, n, dispatchCredit[t]);
   }
-  check(s);
+  if (!s.result) check(s);
 }

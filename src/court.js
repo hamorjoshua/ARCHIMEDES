@@ -1,3 +1,4 @@
+import { inspectionNotice } from "./government.js";
 import { localNames } from "./gazetteer.js";
 import { standards, standard } from "./atlas.js";
 import { memorialText } from "./play.js";
@@ -12,6 +13,16 @@ export function instruction(row, label = "Imperial Secretariat") {
 }
 
 export const commission = instruction(standards[0], "The Great Pacification");
+
+export function draftMemorial(entry) {
+  if (!entry?.credit) return "";
+  const { report } = memorialText(entry.subject);
+  return `<section class="draft-report">
+    <p class="overline">Yamen Register</p><p>${esc(entry.register)}</p>
+    <p class="overline">Draft memorial · +${entry.credit} report credit</p>
+    <p class="quote">“${esc(report)}”</p>
+  </section>`;
+}
 
 export function memorialEntry(entry) {
   const { title, route, transfer, report } = memorialText(entry.subject);
@@ -30,7 +41,8 @@ export function memorialEntry(entry) {
     <p class="overline">Memorial to court</p>
     <p class="quote">“${esc(report || title)}”</p>
     <div class="award"><span class="stamp">+${entry.gain} Merit</span>
-      <span>${entry.assessment} Merit on record</span></div>
-    ${current !== previous ? instruction(current, "New instruction") + `<p class="effect">Atlas · ${current.effect}</p>` : ""}
+      <span>${entry.credit ? `Report credit ${entry.credit} · ` : ""}${entry.assessment} Merit on record</span></div>
+    ${inspectionNotice(entry.inspection)}
+    ${entry.dismissed ? '<p class="annotation">By order of the Censorate, Certification is withheld. The magistrate is relieved of office.</p>' : current !== previous ? instruction(current, "New instruction") + `<p class="effect">Atlas · ${current.effect}</p>` : ""}
   </article>`;
 }

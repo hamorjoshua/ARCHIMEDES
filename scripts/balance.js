@@ -1,9 +1,17 @@
-// Phase 2 measures the shipped game. Only the search policy is configurable.
+// Search each government using the same legal actions as the player.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
-import { choices, initial, resolve, HELD_RANGE_FROM } from "../src/rules.js";
+import {
+  choices,
+  initial,
+  resolve,
+  HELD_RANGE_FROM,
+  dispatchCredit,
+  governments,
+  recorded,
+} from "../src/rules.js";
 import { legalActions, simulateAction } from "../src/engine.js";
 
 const profiles = ["open", "clearance", "paper"];
@@ -19,9 +27,7 @@ const stages = [
 ];
 const stageOf = (s) =>
   s.phase === "Tiles" ? "Tiles" + s.selected.length : s.phase;
-// Static bonuses are heuristic estimates only. Replay accounts for the actual
-// assessment from the state transitions, including blocks and removals.
-const assessmentPotential = { A: 0, B: 1, C: 1, D: 0, E: 3, F: 1, G: 0, H: 1 };
+
 const sum = (values) => values.reduce((a, b) => a + b, 0);
 const holds = (action) => action.some((part) => part.startsWith("Hold "));
 const orderPhase = (s) => s.phase === "Tiles" || s.phase === "Held";
@@ -40,7 +46,11 @@ function score(s, profile, board) {
   // Give paid, pending orders some of their prospective value so planning
   // doesn't immediately favour skipping, or resolving an order before evening.
   const pending = s.held ? [...s.selected, s.held] : s.selected;
-  const projected = s.meter + sum(pending.map((t) => assessmentPotential[t]));
+  const projected =
+    s.meter +
+    (s.government === "backed"
+      ? 0
+      : sum(pending.map((t) => dispatchCredit[t] || 0)));
   const resources =
     1.1 * Math.min(s.Output, 3) +
     1.6 * Math.min(s.Capacity, 3) +
@@ -154,8 +164,8 @@ function pathTo(node) {
   return actions.reverse();
 }
 
-export function replay(actions) {
-  let state = initial(1);
+export function replay(actions, government = "original") {
+  let state = initial(1, government);
   const paid = {},
     dispatched = {};
   let selections = 0,
@@ -166,6 +176,7 @@ export function replay(actions) {
   let flatCredit = 0,
     emptyFlatCredit = 0;
   for (const action of actions) {
+    if (state.result) break;
     const next = simulateAction(state, action);
     const gain = next.meter - state.meter;
     if (state.phase === "Select") {
@@ -180,6 +191,7 @@ export function replay(actions) {
         after = incidentTotals(next);
       removed += before.count - after.count;
       const credit =
+        (government === "backed" ? before.tiers[1] - after.tiers[1] : 0) +
         before.tiers[2] -
         after.tiers[2] +
         2 * (before.tiers[3] - after.tiers[3]);
@@ -200,6 +212,13 @@ export function replay(actions) {
       paid,
       dispatched,
       removed,
+      recordedIncidents: state.threats
+        .flat()
+        .filter((t) => recorded(t, state.meter)).length,
+      inspections: state.censor?.inspections.length ?? 0,
+      inspectionCensure: sum(
+        state.censor?.inspections.map((i) => i.censure) ?? [],
+      ),
       incidentsLeft: incidentTotals(state).count,
       flatCredit,
       emptyFlatCredit,
@@ -210,6 +229,7 @@ export function replay(actions) {
 }
 
 export function search({
+  government = "original",
   profile = "open",
   allowHold = true,
   width = 32,
@@ -218,7 +238,12 @@ export function search({
   if (!profiles.includes(profile) || !Number.isSafeInteger(width) || width < 1)
     throw new Error("Unknown profile or invalid beam width");
   const opening = new Beam(width);
-  opening.offer({ state: initial(1), score: 0, tie: tieSeed, parent: null });
+  opening.offer({
+    state: initial(1, government),
+    score: 0,
+    tie: tieSeed,
+    parent: null,
+  });
   let growth = opening,
     examined = 0;
   // Within a period, all legal paths move forward through these buckets.
@@ -283,7 +308,7 @@ export function search({
     }
     if (winner) {
       const actions = pathTo(winner),
-        { state, measures } = replay(actions);
+        { state, measures } = replay(actions, government);
       assert.deepEqual(state, winner.state);
       return {
         examined,
@@ -319,6 +344,7 @@ function numbers(raw, name, minimum) {
 function main() {
   const { values } = parseArgs({
     options: {
+      government: { type: "string", default: "original" },
       replay: { type: "string" },
       widths: { type: "string", default: "32" },
       seeds: { type: "string", default: "1" },
@@ -326,14 +352,25 @@ function main() {
       holds: { type: "string", default: "both" },
     },
   });
+  const modes =
+    values.government === "all"
+      ? Object.keys(governments)
+      : [values.government];
+  for (const government of modes) run(values, government);
+}
+
+function run(values, government) {
   if (values.replay) {
     const examples = JSON.parse(readFileSync(values.replay, "utf8"));
     for (const { name, actions } of examples) {
-      const { state, measures } = replay(actions);
-      assert.equal(state.result, "Victory", name + " did not win");
+      const { state, measures } = replay(actions, government);
+
       console.log(
         JSON.stringify({
           name,
+          government,
+          result: state.result ?? "In progress",
+          strength: incidentTotals(state).strength,
           turn: state.turn,
           meter: state.meter,
           scars: state.scars,
@@ -356,7 +393,7 @@ function main() {
         for (const allowHold of values.holds === "both"
           ? [true, false]
           : [values.holds === "yes"]) {
-          const settings = { width, tieSeed, profile, allowHold };
+          const settings = { government, width, tieSeed, profile, allowHold };
           console.log(
             JSON.stringify({
               ...settings,

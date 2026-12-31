@@ -591,3 +591,60 @@
   .metric { gap: 7px; padding-inline: 1vw; white-space: nowrap; }
   nav button span { display:none; }
 }
+
+/* The terms of appointment and the Censorate's running account. */
+.systems { padding: 0; border: 0; margin: 0 0 14px; }
+.systems legend { font: 540 20px var(--serif); }
+.systems label {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  font-size: 14px;
+}
+.systems label:has(:checked) { border-color: var(--accent); background: #fff7e2; }
+.systems input { accent-color: var(--accent); margin: 0; }
+.systems strong { display: block; font: 580 18px var(--serif); margin-bottom: 4px; }
+.mandate {
+  display: block;
+  margin: -10px auto 3px;
+  color: var(--accent);
+  font-size: 14px;
+}
+.docket {
+  border-block: 3px double var(--line);
+  text-align: center;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.docket .mandate { margin: 0 auto; }
+.docket button + button { width: 100%; padding: 0 0 9px; }
+.docket small { display: block; font-size: 13px; font-weight: 500; margin-top: 5px; }
+.seals { display: inline-flex; gap: 3px; margin-right: 5px; }
+.seals i { width: 10px; height: 12px; border: 1px solid var(--accent); }
+.seals .filed { background: var(--accent); box-shadow: inset 0 0 0 1px var(--paper); }
+.due { border-color: var(--accent); color: var(--accent); background: #a9411c0a; }
+.files { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+.files td, .files th { padding: 6px; text-align: left; border-bottom: 1px solid var(--line); }
+.files .first { color: var(--accent); font-weight: 700; }
+.inspection { margin-top: 14px; border-top: 3px double var(--accent); padding-top: 12px; }
+.inspection h3, .annotation { color: var(--accent); }
+.inspection .spread { max-width: 400px; margin: 12px auto; }
+.inspection .pair-caption { font-size: 13px; }
+.annotation { font: italic 16px/1.35 Georgia, serif; }
+.menu [data-case] strong { display: block; font: 560 19px var(--serif); }
+.menu [data-case] small { display: block; font-size: 14px; font-weight: 450; margin-top: 5px; }
+.practice { display:flex; flex-wrap: wrap; align-items:center; justify-content:center; font-size:13px; margin-bottom:10px; }
+.practice button { color:var(--accent); text-decoration:underline; }
+.draft-report {
+  margin: 12px 0;
+  border-block: 1px solid var(--line);
+  padding: 10px 0;
+  font-size: 14px;
+}
+.draft-report .overline:nth-child(3) { margin-top: 8px; }
+.draft-report .quote { font: italic 16px/1.35 Georgia, serif; }
+.seals .pending { background: repeating-linear-gradient(45deg, transparent 0 2px, var(--accent) 2px 3px); }
