@@ -1,7 +1,7 @@
 // Run against the production service worker in a disposable browser profile.
-// After the initial load the browser has no network, including on reload.
+// After the update the browser has no network, including on reload.
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { preview } from "vite";
 import { chromium, webkit } from "playwright-core";
@@ -17,8 +17,27 @@ const touch = process.argv.includes("--webkit");
 const browser = touch
   ? await webkit.launch({ executablePath: process.env.WEBKIT_PATH })
   : await chromium.launch({ executablePath });
+// Give the initial installation a different script identity. On update
+// Vite serves the unmodified production worker and the game must offer
+// its own reload button. No changes are made to the files on disk.
+let initialInstall = true;
 const server = await preview({
   preview: { port: 0, host: "127.0.0.1", open: false },
+  plugins: [
+    {
+      name: "initial-installation",
+      configurePreviewServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (!initialInstall || req.url !== "/sw.js") return next();
+          res.setHeader("Content-Type", "text/javascript");
+          res.setHeader("Cache-Control", "no-store");
+          res.end(
+            "// Initial installation\n" + readFileSync("dist/sw.js", "utf8"),
+          );
+        });
+      },
+    },
+  ],
 });
 const page = await browser.newPage({
   reducedMotion: "reduce",
@@ -314,6 +333,19 @@ try {
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForSelector(".mandate");
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  initialInstall = false;
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    await registration.update();
+  });
+  await page.waitForSelector("#game-update button");
+  await Promise.all([page.waitForEvent("load"), click("#game-update button")]);
+  await page.waitForSelector(".mandate");
+  assert.ok(await page.locator("#game-update").isHidden());
+  console.log(
+    "Loaded the new service worker through the update button at 320px.",
+  );
   const assets = await page.evaluate(async () =>
     (await (await caches.open((await caches.keys())[0])).keys()).map(
       (r) => r.url,

@@ -53,6 +53,8 @@ The [illustrated study](docs/last-word.md) explains the reconstructions, the evi
 
 Use Node 22.12+ and run `npm ci`, `npm test`, and `npm run dev`. For the installable offline version, run `npm run build` and `npm run preview`.
 
+**Updating an installed copy** · Select **Load update** below the header when a new version is ready. Older builds can obscure this button. Once the update has downloaded, close all game tabs and windows, allow the new version to activate and reopen the game. Keep the site’s stored data to retain the current term.
+
 `npm run test:browser` builds the game and replays the county routes offline in Chromium. It uses `/usr/bin/chromium`, `CHROME_PATH` or a browser installed with `npx playwright-core install chromium`. See the [browser checks](docs/last-word.md#verification) for coverage.
 
 Choose an instruction and select a town by its building or sign. Grey choices show the posts and measures ahead. Open a roster entry for details. The forecast shows what will change. Open it for the full list, then confirm with the arrow to save your move locally. Press and hold a morning order to check its range.
