@@ -121,7 +121,7 @@ npm run test:browser
 
 The [browser suite](../scripts/check-scroll.mjs) uses Chromium. Set `CHROME_PATH` or run `npx playwright-core install chromium` if a local browser is needed. To repeat on touch-enabled WebKit, install the Playwright WebKit build and its system dependencies, then use `npm run test:browser -- --webkit`.
 
-The suite serves the production game, checks the cached artwork, disconnects the browser and plays the orders through the planner. Checks include reloads mid-term and after the verdict, keyboard focus, reduced motion, widths from 320 to 1360 pixels, old saves and automated accessibility checks with axe. The [account tests](../test/accounts.test.js) also reconstruct each final Register from the opening roll and receipts and compare it to the engine state.
+The suite serves the production game, loads an update through the button at 320 pixels, checks the cached artwork, disconnects the browser and plays the orders through the planner. Checks include reloads mid-term and after the verdict, keyboard focus, reduced motion, widths from 320 to 1360 pixels, old saves and automated accessibility checks with axe. The [account tests](../test/accounts.test.js) also reconstruct each final Register from the opening roll and receipts, compare it to the engine state and verify every row below.
 
 All fifteen [published county routes](county-replays.json) retain their verdict of **Certification**, period, Merit, Censure, visits and unrest. The [original study](counties.md) describes how these routes were selected. The final column is the Register count. Every Atlas in this table acknowledges zero incidents.
 
@@ -138,7 +138,7 @@ All fifteen [published county routes](county-replays.json) retain their verdict 
 | Yunling | Magistrate | 5 | 20 | 3 | 10 | 1/2 | 6 | 2 | 5 |
 | Yunling | Investigator | 5 | 20 | 3 | 10 | 1/2 | 7 | 2 | 4 |
 | Shouguan | Original | 5 | 20 | 4 | 12 | — | 9 | 1 | 3 |
-| Shouguan | Backed Reports | 4 | 10 | 2 | 8 | — | 8 | 2 | 0 |
+| Shouguan | Backed Reports | 4 | 10 | 2 | 8 | — | 8 | 1 | 0 |
 | Shouguan | Accountant | 5 | 18 | 3 | 11 | 2/2 | 8 | 2 | 4 |
 | Shouguan | Magistrate | 5 | 18 | 3 | 11 | 2/2 | 8 | 3 | 4 |
 | Shouguan | Investigator | 4 | 13 | 2 | 9 | 1/1 | 7 | 2 | 1 |

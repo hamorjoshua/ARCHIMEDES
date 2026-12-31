@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { initRun, simulateAction, legalActions } from "../src/engine.js";
+import { governments } from "../src/rules.js";
 import { counties, countyOf } from "../src/counties.js";
 import { disposition, termAccount, memorialIndex } from "../src/accounts.js";
 import { inspectors } from "../src/records.js";
@@ -334,6 +336,10 @@ function audit(s) {
 }
 
 test("all fifteen published outcomes reconcile to township receipts and memorials, including after reload", () => {
+  const study = readFileSync(
+    new URL("../docs/last-word.md", import.meta.url),
+    "utf8",
+  );
   assert.equal(runs.length, 15);
   for (const r of runs) {
     const { s, a, memorials, html } = reading(r);
@@ -350,6 +356,21 @@ test("all fifteen published outcomes reconcile to township receipts and memorial
       ["Victory", r.merit, r.turn, r.censure, r.visits, r.incidents],
     );
     assert.equal(a.passed, r.visits - r.inspectionCensure);
+    const row = [
+      countyOf(s).name,
+      s.censor
+        ? inspectors[s.inspector].title.replace(/^The /, "")
+        : governments[s.government],
+      s.turn,
+      s.meter,
+      s.scars,
+      a.memorialCount,
+      s.censor ? a.passed + "/" + a.inspections.length : "—",
+      a.suppressed.length,
+      a.transfers.length,
+      a.incidents.length,
+    ].join(" | ");
+    assert.ok(study.includes("| " + row + " |"), row);
     assert.equal(a.omitted.length, r.incidents);
     assert.equal(a.memorialCount, memorials.length);
     for (const i of a.claims) assert.ok(memorialIndex(memorials, i) >= 0);
