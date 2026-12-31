@@ -1,6 +1,7 @@
 import "./style.css";
 import "./game.css";
 import "./atlas.css";
+import cases from "./cases.json";
 import { name as title, goal } from "./info.js";
 import { initRun, legalActions, simulateAction } from "./engine.js";
 import {
@@ -11,7 +12,12 @@ import {
   standards,
 } from "./atlas.js";
 import { comparison, bindComparison } from "./compare.js";
-import { commission, instruction, memorialEntry } from "./court.js";
+import {
+  commission,
+  instruction,
+  memorialEntry,
+  draftMemorial,
+} from "./court.js";
 import { icon, esc, status } from "./pieces.js";
 import {
   view,
@@ -25,11 +31,21 @@ import {
   ending,
 } from "./play.js";
 
-import { HELD_RANGE_FROM } from "./rules.js";
+import {
+  appointment,
+  docket,
+  ledger,
+  mandateText,
+  newInspection,
+  inspectionNotice,
+} from "./government.js";
+import { HELD_RANGE_FROM, governments } from "./rules.js";
 
 const $ = (selector) => document.querySelector(selector);
 const key = "tactile-uncoverer-save-v1";
-let layer,
+let appointmentOnHold,
+  caseIndex,
+  layer,
   previousLayer,
   state,
   moves,
@@ -46,9 +62,19 @@ try {
   const stored = cache && !/[<>&]/.test(cache) ? JSON.parse(cache) : null;
   if (
     stored &&
+    Object.hasOwn(governments, stored.government ?? "original") &&
     (["Victory", "Defeat"].includes(stored.result) ||
       legalActions(stored).length)
   ) {
+    if (
+      stored.government === "censor" &&
+      (!Array.isArray(stored.censor?.inspections) ||
+        !Array.isArray(stored.censor.outstanding) ||
+        stored.censor.outstanding.length !== 9 ||
+        !stored.censor.outstanding.every(Number.isInteger) ||
+        !Number.isInteger(stored.censor.progress))
+    )
+      throw Error("Incomplete Censorate ledger");
     stats(stored);
     if (!stored.result) view(stored, legalActions(stored), {});
     const { memorials: previous, ...position } = stored;
@@ -69,6 +95,7 @@ try {
   saved = false;
 }
 state ??= initRun();
+state.government ??= "original";
 const modal = $("dialog");
 const nav = (cmd, glyph, label) =>
   `<button data-cmd="${cmd}" aria-label="${label}">${icon(glyph)}<span>${label}</span></button>`;
@@ -85,6 +112,7 @@ function show(label, body) {
   $("#close").focus();
 }
 function save() {
+  if (appointmentOnHold) return;
   try {
     localStorage.setItem(key, JSON.stringify({ ...state, memorials }));
     saved = true;
@@ -121,7 +149,8 @@ function verdict() {
     <span class="illustration art-${won ? "1" : "0"}"></span>
     <p class="ruling">${ending(state)}</p>
     <button class="text" data-view="${inAtlas ? "county" : "atlas"}">${icon("eye")} ${inAtlas ? "Open the Register" : "Open the Atlas"}</button>
-    <button class="primary" data-cmd="new">Take office again ${icon("rotate-ccw")}</button>
+    ${tally()}
+    <button class="primary" data-cmd="restart">${appointmentOnHold ? "Choose another case" : "Take office again"} ${icon("rotate-ccw")}</button>
     <button class="text" data-cmd="review">Office journal</button>
     </div>`;
 }
@@ -160,6 +189,7 @@ function planner(p, result, caution) {
     <h2>${p.title}</h2>
     <p class="prompt">${p.prompt}</p></div>
     <div class="controls">${p.controls}</div>
+    ${next ? draftMemorial(makeMemorial(state, plan, next)) : ""}
     <div class="dock ${caution ? "caution" : ""}">
     ${report ? `<button class="outlook" data-cmd="preview" aria-label="Forecast. ${esc(report.summary)}">${icon(caution ? "triangle-alert" : "eye")}<span>${result ? `<b>${result} · </b>` : ""}${esc(report.summary)}</span>${icon("chevron-right")}</button>` : ""}
     ${
@@ -194,8 +224,7 @@ function render() {
   next = plan ? simulateAction(state, plan) : null;
   report = next ? describe(state, plan, next) : null;
   const result = next?.result;
-  const caution =
-    result === "Defeat" || (result !== "Victory" && report?.danger);
+  const caution = result === "Defeat" || report?.danger;
   const inAtlas = layer === "atlas";
   const opening = state.phase === "Growth" && state.turn === 1 && !done;
   const award = records[0]?.memorial;
@@ -210,6 +239,11 @@ function render() {
           ? commission
           : "";
   const page =
+    (appointmentOnHold
+      ? `<div class="practice"><b>Practice · ${cases[caseIndex].name}</b>
+      <button data-cmd="retry">Retry</button><button data-cmd="resume">Return to term</button></div>`
+      : "") +
+    docket(state, next) +
     notice +
     (done ? verdict() : inAtlas ? atlasEntry() : planner(p, result, caution));
   game.innerHTML = `<section class="table" aria-label="${inAtlas ? "The Atlas of Perfect Harmony" : "Yamen Register and tax calendar"}">${p.board}</section>
@@ -272,9 +306,35 @@ function commit() {
       $(".planner .memorial").innerText + " " + $("#spoken").textContent;
   if (state.result) $(".final h2").focus({ preventScroll: true });
 }
+// Rebuild practice positions through the legal engine. Nothing in a case
+// touches the player's term, even when device storage is unavailable.
+function startCase(index) {
+  appointmentOnHold ??= {
+    state,
+    draft,
+    records,
+    memorials,
+    layer,
+    previousLayer,
+  };
+  caseIndex = index;
+  state = initRun(1, "censor");
+  records = [];
+  memorials = [];
+  for (const action of cases[index].actions) {
+    const after = simulateAction(state, action);
+    const entry = makeMemorial(state, action, after);
+    if (entry) memorials.unshift(entry);
+    state = after;
+  }
+  modal.close();
+  refresh();
+  window.scrollTo(0, 0);
+}
+
 function restart() {
   modal.close();
-  state = initRun(1);
+  state = initRun(1, $('input[name="government"]:checked').value);
   records = [];
   memorials = [];
   save();
@@ -282,10 +342,33 @@ function restart() {
   window.scrollTo(0, 0);
 }
 const commands = {
+  cases() {
+    show(
+      "Censorate case files",
+      `<p>Practise a decision from a recorded term. Your own appointment is set aside. Practice moves are never saved.</p>
+      <div class="menu">${cases.map((item, i) => `<button data-case="${i}"><strong>${item.name}</strong><small>${item.brief}</small></button>`).join("")}</div>
+      ${appointmentOnHold ? '<button class="wide" data-cmd="resume">Return to term</button>' : ""}`,
+    );
+  },
+  retry() {
+    startCase(caseIndex);
+  },
+  resume() {
+    modal.close();
+    ({ state, draft, records, memorials, layer, previousLayer } =
+      appointmentOnHold);
+    appointmentOnHold = null;
+    moves = legalActions(state);
+    render();
+    window.scrollTo(0, 0);
+  },
+  ledger() {
+    show("Censorate ledger", ledger(state));
+  },
   guide() {
     show(
       "How to play",
-      `<p class="intro">${esc(goal)}</p>${guide.map(([name, text], i) => `<div class="step"><span>${i + 1}</span><div><h3>${esc(name)}</h3><p>${esc(text)}</p></div></div>`).join("")}
+      `<p class="intro">${esc(goal)}</p><h3>${governments[state.government]}</h3><p>${mandateText(state.government)}</p>${guide.map(([name, text], i) => `<div class="step"><span>${i + 1}</span><div><h3>${esc(name)}</h3><p>${esc(text)}</p></div></div>`).join("")}
  <p class="event">Select an instruction to see its forecast. Open the forecast for town details. Use the arrow to enter the instruction in the register.</p>
  <button class="wide" data-cmd="rules">Full rules ${icon("chevron-right")}</button>`,
     );
@@ -293,8 +376,12 @@ const commands = {
   rules() {
     show(
       "Full rules",
-      `<div class="handbook">${$("#rule-text").innerHTML}</div>`,
+      `<div class="handbook"><section><h3>${governments[state.government]}</h3><p>${mandateText(state.government)}</p></section>${$("#rule-text").innerHTML}</div>`,
     );
+    if (state.government === "backed")
+      $("#body")
+        .querySelectorAll("[data-report]")
+        .forEach((el) => el.remove());
     if (HELD_RANGE_FROM === "before")
       $("#body [data-held-range]").textContent =
         "Count roads from the officials posted when the morning orders were selected.";
@@ -329,7 +416,7 @@ const commands = {
   menu() {
     show(
       title,
-      `<div class="menu">${nav("guide", "book-open", "How to play") + nav("rules", "scroll-text", "Full rules") + nav("review", "history", "Office journal") + nav("towns", "map", "District gazetteer") + nav("memorials", "scroll-text", "Memorials to court") + nav("inspect", "scan", "Inspect saved position") + nav("restart", "rotate-ccw", "Begin a new term")}</div><p class="foot">${saved ? "Moves save automatically on this device." : "Storage unavailable."}</p>`,
+      `<div class="menu">${nav("guide", "book-open", "How to play") + nav("rules", "scroll-text", "Full rules") + nav("review", "history", "Office journal") + nav("towns", "map", "District gazetteer") + nav("memorials", "scroll-text", "Memorials to court") + nav("cases", "book-open", "Censorate case files") + nav("inspect", "scan", "Inspect current position") + nav("restart", "rotate-ccw", appointmentOnHold ? "Choose another case" : "Government & new term")}</div><p class="foot">${saved ? "Your term saves automatically on this device. Practice moves are temporary." : "Storage unavailable."}</p>`,
     );
   },
   review() {
@@ -354,7 +441,7 @@ const commands = {
     if (next)
       show(
         "Instruction forecast",
-        `<h3>${esc(actionLabel(state, plan))}</h3>${details(report)}${next.result ? `<strong>${next.result} · ${ending(next)}</strong>` : ""}<details><summary>Projected position</summary><pre>${esc(JSON.stringify(next, null, 2))}</pre></details>`,
+        `<h3>${esc(actionLabel(state, plan))}</h3>${details(report)}${inspectionNotice(newInspection(state, next))}${next.result ? `<strong>${next.result} · ${ending(next)}</strong>` : ""}<details><summary>Projected position</summary><pre>${esc(JSON.stringify(next, null, 2))}</pre></details>`,
       );
   },
   clear() {
@@ -365,7 +452,7 @@ const commands = {
     if (next?.result === "Defeat")
       show(
         "This closes your term",
-        `<p>${ending(next)}</p><button class="wide" data-cmd="close">Revise plan</button><button class="primary" data-cmd="accept">Accept defeat</button>`,
+        `${inspectionNotice(newInspection(state, next))}<p>${ending(next)}</p><button class="wide" data-cmd="close">Revise plan</button><button class="primary" data-cmd="accept">Accept defeat</button>`,
       );
     else commit();
   },
@@ -374,9 +461,12 @@ const commands = {
     commit();
   },
   restart() {
+    if (appointmentOnHold) return commands.cases();
     show(
-      "Begin a new term?",
-      `<p>Your current appointment and its memorials will be replaced.</p><button class="wide" data-cmd="close">Keep playing</button><button class="primary" data-cmd="new">Begin a new term</button>`,
+      "Take office",
+      `${appointment(state.government)}
+      ${state.turn === 1 && state.phase === "Growth" ? "" : "<p>Beginning a new term replaces the current appointment and its memorials.</p>"}
+      <button class="primary" data-cmd="new">Begin a new term</button><button class="wide" data-cmd="close">Cancel</button>`,
     );
   },
   new: restart,
@@ -543,6 +633,7 @@ document.addEventListener("click", (e) => {
       if (target?.getBoundingClientRect().bottom > innerHeight)
         target.scrollIntoView({ block: "nearest" });
     }
-  } else if (b.dataset.cmd) commands[b.dataset.cmd]();
+  } else if (b.dataset.case !== undefined) startCase(Number(b.dataset.case));
+  else if (b.dataset.cmd) commands[b.dataset.cmd]();
 });
 refresh();

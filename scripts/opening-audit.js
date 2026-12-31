@@ -6,7 +6,10 @@ export const appointments = ["Grow twice", "Capacity N3", "Output N6"];
 
 // A histogram counts winning action sequences by reservations made. Memoizing a
 // suffix saves work without collapsing the distinct prefixes that lead to it.
-export function auditOpening(fixedAppointments = false) {
+export function auditOpening(
+  fixedAppointments = false,
+  government = "original",
+) {
   const horizon = fixedAppointments ? 2 : 1;
   const memo = new Map();
   let examined = 0;
@@ -41,7 +44,7 @@ export function auditOpening(fixedAppointments = false) {
     memo.set(key, winsByReservations);
     return winsByReservations;
   }
-  const winsByReservations = count(initial(1));
+  const winsByReservations = count(initial(1, government));
   return { examined, uniqueDecisions: memo.size, winsByReservations };
 }
 
@@ -49,10 +52,16 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  console.log(JSON.stringify({ allFirstPeriodWins: auditOpening() }));
+  const government = process.argv[2] ?? "original";
   console.log(
     JSON.stringify({
-      twoPeriodCleanWinsWithFixedAppointments: auditOpening(true),
+      government,
+      allFirstPeriodWins: auditOpening(false, government),
+    }),
+  );
+  console.log(
+    JSON.stringify({
+      twoPeriodCleanWinsWithFixedAppointments: auditOpening(true, government),
     }),
   );
 }

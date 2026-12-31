@@ -1,10 +1,11 @@
 import { districtIntro, placeNote, localNames } from "./gazetteer.js";
 import { caption, esc, icon, pick, option, row, sum } from "./pieces.js";
 import { map, town, townships, unrest, tierChanges } from "./map.js";
-import { atlasLevel, edges, holdable, reach } from "./rules.js";
+import { atlasLevel, dispatchCredit, edges, holdable, reach } from "./rules.js";
 import { facade, landscape, legend } from "./facades.js";
 import { atlas, meritDefinition, standards, tierGoal } from "./atlas.js";
 import { simulateAction } from "./engine.js";
+import { newInspection, finding } from "./government.js";
 import { take } from "./util.js";
 
 export const guide = [
@@ -31,7 +32,7 @@ export const guide = [
   ],
   [
     "Report to court",
-    "Suppressing a riot earns 1 Merit, a revolt 2. Some orders earn Merit on dispatch even if nothing changes. The court paints petitions as signs of good government from 6 Merit, riots as peaceful work or festivities from 12, and revolts as ceremonies from 18. Use Compare to inspect the same town in both paintings. All three can still grow in the district. The court checks for Certification after each dispatch and each Containment award. You win if the Atlas shows no unrest.",
+    "Suppressing a riot earns 1 Merit, a revolt 2. The court paints petitions as signs of good government from 6 Merit, riots as peaceful work or festivities from 12, and revolts as ceremonies from 18. Use Compare to inspect the same town in both paintings. All three can still grow in the district. The court checks for Certification after each dispatch and each Containment award. You win if the Atlas shows no unrest.",
   ],
 ];
 const tiles = {
@@ -82,6 +83,30 @@ const plain = {
   G: "Adds 3 Containment here until the period ends. +2 Merit if it holds off an Outbreak at collection.",
   H: "Removes one petition here and in each neighbouring town. +1 Merit.",
 };
+const backedEffects = {
+  A: "Containment 2 · +2 Merit for blocking an Outbreak",
+  B: "Suppress 1 · +1 Merit per petition removed",
+  C: "Move 1 petition · No Merit",
+  D: "Suppress 2 · +1 Merit per incident removed",
+  E: "Move 1 riot · No Merit",
+  F: "Clear 1 revolt (+2 Merit) or up to 2 riots (+1 each)",
+  H: "Suppress 1 here and in each neighbour · +1 Merit per petition removed",
+};
+function effect(s, t) {
+  return (s.government === "backed" && backedEffects[t]) || tiles[t][2];
+}
+const backedPlain = {
+  A: "Adds 2 Containment here. +2 Merit only if an Outbreak is prevented at collection.",
+  B: "Removes one petition here for 1 Merit.",
+  C: "Moves one petition from here to a neighbouring town. No Merit.",
+  D: "Removes a riot or up to two petitions here. +1 Merit per incident removed.",
+  E: "Moves one riot from here to a neighbouring town. No Merit.",
+  F: "Removes a revolt for 2 Merit or up to two riots for 1 Merit each.",
+  H: "Removes one petition here and in each neighbouring town. +1 Merit per petition removed.",
+};
+function explanation(s, t) {
+  return (s.government === "backed" && backedPlain[t]) || plain[t];
+}
 const orderList = (ids) => ids.map(orderName).join(" · ");
 const capacity = (s) => [1, 2, 2, 3, 4][s.Capacity];
 const tracks = { Output: "Revenue", Capacity: "Orders" };
@@ -188,28 +213,42 @@ export function makeMemorial(s, action, next) {
       ? changes.join(". ") + "."
       : `No change to unrest at ${town(action[1])}.`;
   }
-  return { turn: s.turn, subject, register, gain, assessment: next.meter };
+  const inspection = newInspection(s, next);
+  const credit =
+    s.government !== "backed" &&
+    dispatchCredit[s.phase === "Held" ? s.held : s.selected[0]];
+  return {
+    turn: s.turn,
+    subject,
+    register,
+    gain,
+    assessment: next.meter,
+    ...(credit && { credit }),
+    ...(inspection && { inspection }),
+    ...(inspection && next.scars >= 5 && { dismissed: true }),
+  };
 }
 
-function tile(t, plan, active, index = "") {
+function tile(s, t, plan, active, index = "") {
   if (t === "+2 currency") return pick("Take 2 strings of cash", plan, active);
-  const [cost, name, effect, range] = tiles[t];
+  const [cost, name, , range] = tiles[t];
+  const description = effect(s, t);
   return pick(
     `<span class="edict"><span class="order-stamp">${t}</span>
         <span class="price">${icon("coins")} ${cost}</span>
       </span><span class="order-name">${index}${name}</span>
-      <small>${effect}</small><small class="range">${range}</small>`,
+      <small>${description}</small><small class="range">${range}</small>`,
     plan,
     active,
     "tile",
-    `${index}${name}, cost ${cost}. ${effect}. ${range}.`,
+    `${index}${name}, cost ${cost}. ${description}. ${range}.`,
   );
 }
 
 function lineup(s, selected, recall) {
   const peek = (t, style = "", note = "") => {
     const [cost, name, , range] = tiles[t];
-    return `<li class="${style}"><button class="peek" aria-expanded="false" aria-controls="peek-${t}">${name}${note ? `<small>${note}</small>` : ""}</button><span class="peek-pop" id="peek-${t}" role="note" hidden><strong>${name}<span class="price">${icon("coins")} ${cost}</span></strong>${plain[t]}<small>${range}</small></span></li>`;
+    return `<li class="${style}"><button class="peek" aria-expanded="false" aria-controls="peek-${t}">${name}${note ? `<small>${note}</small>` : ""}</button><span class="peek-pop" id="peek-${t}" role="note" hidden><strong>${name}<span class="price">${icon("coins")} ${cost}</span></strong>${explanation(s, t)}<small>${range}</small></span></li>`;
   };
   return `<details class="roster" open><summary>Order roster</summary><ul class="lineup" aria-label="Orders after this appointment">
     ${selected ? peek(selected, "new", "To adopt") : ""}
@@ -267,6 +306,7 @@ export function view(
     verb,
     controls = "",
     roster = "",
+    followUp = "",
     missing = "",
     at = [],
     appointed = [],
@@ -465,6 +505,7 @@ export function view(
           row(
             ...offers.map((o) =>
               tile(
+                s,
                 o,
                 posted ? { ...d, mode, first, tile: o } : null,
                 !!posted && o === selected,
@@ -518,6 +559,7 @@ export function view(
                   ? "Reaches " + names.join(", ")
                   : "No town in reach";
           return tile(
+            s,
             t,
             valid ? { order: updated, held: keep } : null,
             ix >= 0,
@@ -525,12 +567,12 @@ export function view(
           )
             .replace(
               "<button ",
-              `<button data-reach="${within.join(",")}" data-reaches="${esc(plain[t] + " " + reaches + ".")}" `,
+              `<button data-reach="${within.join(",")}" data-reaches="${esc(explanation(s, t) + " " + reaches + ".")}" `,
             )
             .replace(
               /aria-label="([^"]*)"/,
               (_, text) =>
-                `aria-label="${text} ${esc(plain[t] + " " + reaches)}."`,
+                `aria-label="${text} ${esc(explanation(s, t) + " " + reaches)}."`,
             );
         })
         .join("")}</div>` +
@@ -562,7 +604,7 @@ export function view(
       t = late ? s.held : s.selected[0],
       options = d.cell ? m.filter((a) => a[1] === d.cell) : [];
     title = orderName(t);
-    prompt = tiles[t][2] + ". " + tiles[t][3] + ".";
+    prompt = effect(s, t) + ". " + tiles[t][3] + ".";
     const noTarget = m[0][0] === "Spend tile";
     if (noTarget)
       prompt += " No town is within reach. This order must be spent.";
@@ -588,7 +630,7 @@ export function view(
     missing = move ? "Choose a destination" : "Choose a town";
     verb = noTarget ? "File unused order" : "Dispatch order";
     if (late) prompt = "Evening dispatch. " + prompt;
-    controls += caption(
+    followUp = caption(
       "Then",
       late
         ? "Close the period"
@@ -630,7 +672,7 @@ export function view(
     prompt,
     action,
     verb,
-    controls,
+    controls: controls + (after?.result ? "" : followUp),
     roster,
     missing,
   };
@@ -699,12 +741,25 @@ export function describe(s, a, n) {
         : "Proceed directly to collection";
   } else if (s.phase === "Tiles" || s.phase === "Held") {
     summary = `+${gain} Merit · ${n.threats.flat().length} incidents remain`;
+    const visit = newInspection(s, n);
+    if (visit) {
+      summary += ` · ${townships[visit.town]} · ${finding(visit)}`;
+      details.push(
+        `Inspection at ${townships[visit.town]} · ${unrest(visit.incidents)}`,
+      );
+    } else if (s.censor && n.censor.progress !== s.censor.progress) {
+      details.push(
+        `Report credit · ${s.censor.progress} → ${n.censor.progress}`,
+      );
+    }
   } else {
     summary = `${marks ? "+" + marks + " Censure" : "No new Censure"} · ${sum(n.presence)} officials remain`;
     if (gain) details.push(`Town secured · +${gain} Merit`);
   }
   if (Math.min(2, atlasLevel(n.meter)) > Math.min(2, atlasLevel(s.meter)))
     details.push("The court awards a commendation and a string of cash.");
-  details.push("Atlas · " + tierGoal(n));
+  if (newInspection(s, n) && n.scars >= 5)
+    details.push("The fifth mark of Censure bars Certification.");
+  else details.push("Atlas · " + tierGoal(n));
   return { summary, details, danger: marks > 0 };
 }
