@@ -115,8 +115,8 @@
 /* The inspection dialog uses the same crop for both views. */
 dialog:has(.comparison) {
   width: min(96vw, max(350px, 96svh - 222px), 1080px);
-  max-width: 98vw;
-  max-height: 96svh;
+  max-width: calc(100% - var(--l) - var(--r) - 12px);
+  max-height: min(96svh, 100% - var(--top) - var(--b) - 16px);
 }
 dialog:has(.comparison) h2 { font-size: clamp(19px,5vw,26px); }
 #body:has(.comparison) { padding: 8px 12px 14px; }

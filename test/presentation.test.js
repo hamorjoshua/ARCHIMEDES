@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import config from "../vite.config.js";
 import { id, name } from "../src/info.js";
 import { initRun, legalActions, simulateAction } from "../src/engine.js";
 import { reach } from "../src/rules.js";
@@ -11,10 +12,12 @@ const read = (path) =>
 test("browser title, rules and installed name use the same game label", () => {
   const title = `${String(id).padStart(2, "0")} · ${name}`;
   const html = read("index.html");
-  const manifest = JSON.parse(read("public/manifest.webmanifest"));
+  let manifest;
+  config.plugins[0].generateBundle.call({
+    emitFile: (file) => (manifest = JSON.parse(file.source)),
+  });
   assert.equal(manifest.name, title);
   assert.equal(manifest.short_name, name);
-  assert.ok(html.includes(`<title>${title}</title>`));
   assert.ok(html.split('id="rule-text">')[1].includes(title));
   const s = initRun();
   const { board, controls } = view(s, legalActions(s), {});

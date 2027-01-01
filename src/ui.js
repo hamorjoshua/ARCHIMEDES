@@ -1,3 +1,4 @@
+import { start } from "./frame/start.ts";
 import "./style.css";
 import "./game.css";
 import "./atlas.css";
@@ -60,6 +61,9 @@ import {
 import { HELD_RANGE_FROM, governments } from "./rules.js";
 
 const $ = (selector) => document.querySelector(selector);
+start();
+// The frame scrolls this, never the document.
+const page = $("main");
 const key = "tactile-uncoverer-save-v1";
 let appointmentOnHold,
   activeCase,
@@ -139,9 +143,9 @@ const modal = $("dialog");
 const nav = (cmd, glyph, label) =>
   `<button data-cmd="${cmd}" aria-label="${label}">${icon(glyph)}<span>${label}</span></button>`;
 $("header").innerHTML =
-  `<div class="brand"><img src="./icon-192.png" width="46" height="46" alt=""><h1>${title}</h1></div>
+  `<div class="masthead"><div class="brand"><img src="./icon-192.png" width="46" height="46" alt=""><h1>${title}</h1></div>
   <section id="stats" aria-label="Term of office"></section>
-  <nav>${nav("guide", "book-open", "Guide")}${nav("menu", "menu", "Menu")}</nav>`;
+  <nav>${nav("guide", "book-open", "Guide")}${nav("menu", "menu", "Menu")}</nav></div>`;
 $("#close").innerHTML = icon("x");
 function show(label, body) {
   $("#heading").textContent = label;
@@ -352,7 +356,7 @@ function commit() {
   state = next;
   save();
   refresh();
-  window.scrollTo(0, 0);
+  page.scrollTo(0, 0);
   document.querySelectorAll(".metric b").forEach((b, i) => {
     if (b.textContent !== changes[i])
       b.closest(".metric").classList.add("changed");
@@ -373,7 +377,7 @@ function startCase(item) {
     layer,
     previousLayer,
     bookmark: state.result && {
-      top: window.scrollY,
+      top: page.scrollTop,
       unfolded: !$("#county-account").hidden,
       sections: Array.from(
         document.querySelectorAll(".final details"),
@@ -386,7 +390,7 @@ function startCase(item) {
   ({ state, memorials } = replayCase(item));
   modal.close();
   refresh();
-  window.scrollTo(0, 0);
+  page.scrollTo(0, 0);
   if (state.result) $(".final h2").focus({ preventScroll: true });
 }
 
@@ -404,7 +408,7 @@ function restart() {
   memorials = [];
   save();
   refresh();
-  window.scrollTo(0, 0);
+  page.scrollTo(0, 0);
 }
 const commands = {
   unfold() {
@@ -420,7 +424,7 @@ const commands = {
     }
   },
   top() {
-    window.scrollTo(0, 0);
+    page.scrollTo(0, 0);
     $(".final h2").focus({ preventScroll: true });
   },
   visit(index) {
@@ -503,7 +507,7 @@ const commands = {
       if (bookmark.unfolded) commands.unfold();
       else $(".final h2").focus({ preventScroll: true });
     }
-    window.scrollTo(0, bookmark ? bookmark.top : 0);
+    page.scrollTo(0, bookmark ? bookmark.top : 0);
   },
   ledger() {
     show("Censorate ledger", ledger(state));
@@ -794,7 +798,7 @@ document.addEventListener("click", (e) => {
       b.closest(".planner") ||
       matchMedia("(min-width: 881px)").matches
     )
-      window.scrollTo(0, 0);
+      page.scrollTo(0, 0);
   } else if (b.dataset.plan) {
     if (b.matches(".mode.chosen")) return;
     draft = JSON.parse(b.dataset.plan);
@@ -808,7 +812,7 @@ document.addEventListener("click", (e) => {
         $(".controls [data-cmd=map]") ||
         $(".choices:not(:has(.mode, .chosen)):has([data-plan])") ||
         $(".controls > :last-child");
-      if (target?.getBoundingClientRect().bottom > innerHeight)
+      if (target?.getBoundingClientRect().bottom > page.getBoundingClientRect().bottom)
         target.scrollIntoView({ block: "nearest" });
     }
   } else if (b.dataset.visit !== undefined) {

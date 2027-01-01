@@ -110,7 +110,7 @@ The [pictorial seals](../src/art/seals.svg) use county emblems. The [imperial pa
 
 ## Verification
 
-Run with Node 22.12+ or 24+.
+Run with Node 22.18 or later.
 
 ```sh
 npm ci

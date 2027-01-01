@@ -51,9 +51,9 @@ The [illustrated study](docs/last-word.md) explains the reconstructions, the evi
 
 ## Run
 
-Use Node 22.12+ and run `npm ci`, `npm test`, and `npm run dev`. For the installable offline version, run `npm run build` and `npm run preview`.
+Use Node 22.18 or later and run `npm ci`, `npm test`, and `npm run dev`. For the installable offline version, run `npm run build` and `npm run preview`.
 
-**Updating an installed copy** · Select **Load update** below the header when a new version is ready. Older builds can obscure this button. Once the update has downloaded, close all game tabs and windows, allow the new version to activate and reopen the game. Keep the site’s stored data to retain the current term.
+**Updating an installed copy** · Select **Load update** at the top of the screen when a new version is ready. Older builds can obscure this button. Once the update has downloaded, close all game tabs and windows, allow the new version to activate and reopen the game. Keep the site’s stored data to retain the current term.
 
 `npm run test:browser` builds the game and replays the county routes offline in Chromium. It uses `/usr/bin/chromium`, `CHROME_PATH` or a browser installed with `npx playwright-core install chromium`. See the [browser checks](docs/last-word.md#verification) for coverage.
 

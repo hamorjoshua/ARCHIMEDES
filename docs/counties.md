@@ -97,7 +97,7 @@ The grid examined 12,604,152 transitions. Of 360 searches, 233 found a win. Ever
 
 ## Reproduce the results
 
-Use Node 22.12+ or 24+. The first commands verify one win under every new county and appointment. The remaining commands run the full search, aggregate the results, then replay each distinct Original win under every inspector.
+Use Node 22.18 or later. The first commands verify one win under every new county and appointment. The remaining commands run the full search, aggregate the results, then replay each distinct Original win under every inspector.
 
 ```sh
 npm ci
