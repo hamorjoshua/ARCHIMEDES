@@ -97,6 +97,7 @@ Plain JavaScript, Vite, installable offline PWA, portrait mobile. No framework. 
 | `src/play.js` | Game-specific view: phase screens, guide, stats, end text, move descriptions |
 | `src/ui.js` | Generic app shell: plan / preview / commit, history, save (`localStorage` key `tactile-uncoverer-save-v1`), menus |
 | `src/map.js`, `src/pieces.js`, `src/glyphs.js`, `src/util.js` | Board layout and drawing helpers, icons, utilities |
+| `src/frame/`, `vite.config.js`, `public/` | The shared app frame (installing, offline play, updates, iPhone screen fit), its settings, and the icons. See [`src/frame/README.md`](src/frame/README.md) |
 | `src/info.js` | Game id, title, name, goal line, accent colour |
 | `index.html` | Page, plus the **full rules text** shown in the in-game rules dialog (`#rule-text`) |
 | `test/` | `planner.test.js` (every legal action is reachable from the UI's buttons), `transitions.test.js` (rules), `presentation.test.js` (title consistency; no "undefined" or Greek script in visible text) |

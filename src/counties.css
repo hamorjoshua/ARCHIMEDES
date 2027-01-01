@@ -42,7 +42,7 @@
 }
 .portrait.magistrate { background-position-x: center; }
 .portrait.investigator { background-position-x: right; }
-dialog:has(.appointment) { width: min(94vw,868px); max-height: 94svh; }
+dialog:has(.appointment) { width: min(94vw,868px); max-height: min(94svh, 100% - var(--top) - var(--b) - 16px); }
 .appointment fieldset { min-width: 0; padding: 0; border: none; margin: 0 0 16px; }
 .appointment legend {
   width: 100%;
@@ -159,7 +159,6 @@ dialog:has(.appointment) { width: min(94vw,868px); max-height: 94svh; }
 .appointment {
   padding: 14px var(--gutter) 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .appointment-actions {
   display: grid;

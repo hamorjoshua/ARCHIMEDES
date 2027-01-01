@@ -59,6 +59,7 @@ async function fits() {
   const sizes = await page.evaluate(() =>
     [
       document.documentElement,
+      document.querySelector("main"),
       ...document.querySelectorAll("dialog[open] #body, .appointment"),
     ].map((el) => [el.id, el.scrollWidth, el.clientWidth]),
   );

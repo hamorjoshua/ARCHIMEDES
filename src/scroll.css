@@ -88,7 +88,7 @@ dialog:has(.case-study) { width: min(94vw, 820px); }
 .inspection-study { margin-top: 12px; }
 .inspection-study summary, .prosperity-roll summary { color: var(--accent); }
 .plate-detail .file-link { margin-block: 6px; min-height: 44px; }
-dialog:has(.studies) { width: min(96vw, 950px); max-width: 96vw; max-height: 96svh; }
+dialog:has(.studies) { width: min(96vw, 950px); max-width: calc(100% - var(--l) - var(--r) - 12px); max-height: min(96svh, 100% - var(--top) - var(--b) - 16px); }
 .studies { display: grid; gap: 12px; grid-template-columns: minmax(0,1fr); container-type: inline-size; }
 .studies h3 { font-size: 26px; }
 .study-choices {
@@ -194,7 +194,7 @@ dialog:has(.studies) { width: min(96vw, 950px); max-width: 96vw; max-height: 96s
   display: block;
   background: var(--texture), radial-gradient(ellipse at top, #526a55, #122d2d 72%);
   background-blend-mode: soft-light;
-  padding: clamp(10px, 2vw, 32px) max(10px,env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  padding: clamp(10px, 2vw, 32px) 10px calc(30px + var(--b));
 }
 .final {
   max-width: 1120px;
@@ -352,7 +352,6 @@ dialog:has(.studies) { width: min(96vw, 950px); max-width: 96vw; max-height: 96s
 .unfold:hover { background-color:#123930; }
 
 .local-scroll {
-  scroll-margin-top: var(--bar);
   padding-top: clamp(30px, 4vw, 60px);
   background: var(--texture), linear-gradient(180deg, #9d6d3438, transparent 26px), #fff9eb5e;
   background-blend-mode: multiply;
@@ -483,7 +482,7 @@ dialog:has(.studies) { width: min(96vw, 950px); max-width: 96vw; max-height: 96s
 }
 .last-assurance { margin-top: 18px; }
 .last-assurance p { font-style: italic; color: var(--muted); }
-.final :is(button,summary):focus-visible { scroll-margin-top: calc(var(--bar) + 8px); }
+.final :is(button,summary):focus-visible { scroll-margin-top: 8px; }
 @media(min-width:821px) {
   .county-plates .plates {
     grid-auto-flow: column;

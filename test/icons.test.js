@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const read = file => readFileSync(new URL("../" + file, import.meta.url));
-const icons = JSON.parse(read("public/manifest.webmanifest")).icons;
 
 function checkIcon(src, size) {
   const bytes = read("public/" + src);
@@ -12,23 +11,14 @@ function checkIcon(src, size) {
   assert.equal(bytes.readUInt32BE(20), size);
 }
 
-test("installed icons match the manifest and include a dedicated maskable drawing", () => {
-  for (const icon of icons) {
-    const size = parseInt(icon.sizes, 10);
-    assert.equal(icon.sizes, size + "x" + size);
-    checkIcon(icon.src, size);
-  }
-  const find = (size, purpose) => icons.find(i =>
-    i.sizes === size + "x" + size && i.purpose === purpose
-  ).src;
-  assert.ok(find(192, "any"));
-  assert.notDeepEqual(read("public/" + find(512, "any")),
-    read("public/" + find(512, "maskable")));
+// The build checks that the installed icons are there and the right size. See src/frame/plugin.ts.
+test("the maskable icon is a dedicated drawing", () => {
+  assert.notDeepEqual(read("public/icon-512.png"), read("public/maskable-512.png"));
 });
 
-test("browser and home screen links point to correctly sized PNG files", () => {
+test("browser tab links point to correctly sized PNG files", () => {
   const html = read("index.html").toString();
-  for (const [rel, size] of [["icon", 16], ["icon", 32], ["apple-touch-icon", 180]]) {
+  for (const [rel, size] of [["icon", 16], ["icon", 32]]) {
     const tag = html.match(/<link\b[^>]+>/g).find(link =>
       link.includes('rel="' + rel + '"') && link.includes('sizes="' + size + 'x' + size + '"')
     );
