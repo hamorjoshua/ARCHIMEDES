@@ -212,6 +212,22 @@
   margin-top: 7px;
 }
 .instruction .quote { color: #49381f; }
+.notice { position: relative; }
+.dismiss {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+/* Keep the first two lines of the letter clear of the button. */
+.notice > .dismiss + * :is(.overline, h3):nth-of-type(1) { padding-right: 34px; }
 .entry-heading {
   border-bottom: 1px solid var(--line);
   padding-bottom: 9px;
@@ -246,12 +262,12 @@
   margin: 15px 0 0;
   padding: 12px 0 0;
 }
-.content:has(> .instruction, > .memorial) { padding-top: 18px; }
+.content:has(> .notice, > .instruction, > .memorial) { padding-top: 18px; }
 .planTop + .instruction, #body p + .instruction { margin-top: 16px; }
 .memorial .effect { margin-top: 8px; color: var(--muted); font-size: 13px; }
 .archive-link { text-align: center; border-top: 3px double var(--line); margin-top: auto; }
 @media (max-width: 880px) {
-  .content:has(> .instruction, > .memorial) { padding-top: 13px; }
+  .content:has(> .notice, > .instruction, > .memorial) { padding-top: 13px; }
   .instruction, .memorial { padding: 12px 14px; margin-bottom: 16px; }
   .instruction h3, .memorial h3 { font-size: 18px; }
   .instruction .quote, .memorial .quote { font-size: 15px; }

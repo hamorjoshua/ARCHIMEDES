@@ -274,14 +274,15 @@ function render() {
   const award = records[0]?.memorial;
   // Move the letter out of the way once the player starts aiming a new
   // order. The Secretariat's certificate always closes the correspondence.
-  const notice =
+  const letter =
     inAtlas || draft.cell || draft.first
       ? ""
       : award
-        ? memorialEntry(award, state)
-        : opening
-          ? commissionFor(state)
-          : "";
+        ? !records[0].read && memorialEntry(award, state)
+        : opening && !state.commissionRead && commissionFor(state);
+  const notice = letter
+    ? `<div class="notice"><button class="dismiss" data-cmd="dismiss" aria-label="Dismiss this letter">${icon("x")}</button>${letter}</div>`
+    : "";
   const page =
     practiceBar() +
     docket(state, next, !!appointmentOnHold) +
@@ -615,6 +616,16 @@ const commands = {
   },
   clear() {
     draft = {};
+    render();
+  },
+  // Both letters stay on file under Memorials. The commission is the only one
+  // that would come back after a reload, so the save remembers it.
+  dismiss() {
+    if (records[0]?.memorial) records[0].read = true;
+    else {
+      state = { ...state, commissionRead: true };
+      save();
+    }
     render();
   },
   commit() {

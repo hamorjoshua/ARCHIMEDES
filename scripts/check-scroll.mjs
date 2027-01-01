@@ -157,6 +157,16 @@ async function run(r, i) {
   if (!i) await audit("Appointment");
   await fits();
   await page.evaluate(() => document.querySelector("[data-cmd=new]").click());
+  if (!i) {
+    await fits();
+    await click(".notice .dismiss");
+    await page.reload();
+    await page.waitForSelector(".mandate");
+    assert.equal(await page.locator(".notice").count(), 0, "The commission stays dismissed");
+    await menu("memorials");
+    assert.equal(await page.locator("#body > .instruction").count(), 1);
+    await click("#close");
+  }
   const middle = Math.floor(r.actions.length / 2);
   const before = await play(r.actions.slice(0, middle));
   assert.equal(before.undertaking, town);
