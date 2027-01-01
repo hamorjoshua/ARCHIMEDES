@@ -1,6 +1,20 @@
 import { countyOf } from "./counties.js";
-import { account, figures, sites, SIDE } from "./scenes.js";
+import { account, arrange, figure, figures, sites, SIDE } from "./scenes.js";
 import { recorded } from "./rules.js";
+import { matchingStudies, plates } from "./plates.js";
+import { fileLink } from "./archive.js";
+
+// Crop the same painting and cast used by the full map. Inspection
+// snapshots may contain only the township named in the warrant.
+export function townDetail(state, town, atlas) {
+  const [x, y, size] = sites[town].crop;
+  const scale = 100 / size;
+  return `<div class="leaf detail" aria-hidden="true"
+    style="--size:${scale * SIDE}%;--west:${-scale * x}%;--north:${-scale * y}%">
+    <div class="page ${atlas ? "imperial" : "register"}">${arrange(state,town)
+      .map(group => figure(group, atlas)).join("")}</div>
+  </div>`;
+}
 
 // Both paintings remain mounted during a swipe. Only the clip changes.
 export function comparison(state) {
@@ -23,10 +37,12 @@ export function comparison(state) {
       <button data-cut="0">Atlas</button>
     </div>
     <div class="pair-caption" aria-live="polite"></div>
+    <div class="plate-detail"></div>
+    <button class="wide" data-cmd="studies">Painter’s instructions · ${plates[state.county ?? "jianze"].name}</button>
   </div>`;
 }
 
-export function bindComparison(panel, state) {
+export function bindComparison(panel, state, initialTown) {
   const area = panel.querySelector("select");
   const pair = panel.querySelector(".pair");
   const range = panel.querySelector("input[type=range]");
@@ -46,6 +62,9 @@ export function bindComparison(panel, state) {
       : [account(state,town,false), account(state,town,true)];
     caption.innerHTML = ["Yamen Register","Imperial Atlas"].map((name,i) =>
       `<div><b>${name}</b> ${notes[i]}</div>`).join("");
+    const county = state.county ?? "jianze";
+    panel.querySelector(".plate-detail").innerHTML = all ? "" :
+      fileLink(state, town) + matchingStudies(county, state.threats[town], state.meter);
   }
   function reveal(percent) {
     range.value = percent;
@@ -75,6 +94,7 @@ export function bindComparison(panel, state) {
   };
   layout.checked = window.matchMedia("(min-width: 760px)").matches;
   layout.onchange();
+  if (initialTown != null) area.value = String(initialTown);
   focusTown();
   reveal(50);
 }

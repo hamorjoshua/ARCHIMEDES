@@ -2,8 +2,10 @@ import "./style.css";
 import "./game.css";
 import "./atlas.css";
 import "./counties.css";
+import "./scroll.css";
 import { counties, countyOf, fiscalRule } from "./counties.js";
 import { inspectors } from "./records.js";
+import { tiedDocument, undertakingChoices } from "./undertaking.js";
 import {
   archiveIndex,
   fileHistory,
@@ -11,7 +13,8 @@ import {
 } from "./archive.js";
 import cases from "./cases.json";
 import inquest from "./inquest.json";
-import wufeng from "./wufeng.json";
+import { readings, readingIndex, replayCase } from "./casebook.js";
+import { wufeng, wufengStudy } from "./wufeng.js";
 import { name as title, goal } from "./info.js";
 import { initRun, legalActions, simulateAction } from "./engine.js";
 import {
@@ -22,6 +25,8 @@ import {
   standards,
 } from "./atlas.js";
 import { comparison, bindComparison } from "./compare.js";
+import { studies } from "./plates.js";
+import { finalScroll, termJournal } from "./scroll.js";
 import {
   commissionFor,
   instruction,
@@ -31,7 +36,6 @@ import {
 import { icon, esc, status } from "./pieces.js";
 import {
   view,
-  countyBoard,
   guide,
   actionLabel,
   makeMemorial,
@@ -78,6 +82,8 @@ try {
   if (
     stored &&
     Object.hasOwn(counties, stored.county ?? "jianze") &&
+    (stored.undertaking == null ||
+      countyOf(stored).undertakings.includes(stored.undertaking)) &&
     Object.hasOwn(inspectors, stored.inspector ?? "accountant") &&
     (stored.archive == null ||
       (Array.isArray(stored.archive) &&
@@ -157,9 +163,8 @@ const details = (r) =>
   `<p class="intro">${esc(r.summary)}</p>${r.details.map((d) => `<p class="event">${esc(d)}</p>`).join("")}`;
 function registry() {
   const archive = `<button class="text" data-cmd="memorials">${icon("scroll-text")} Memorials (${memorials.length}) ${icon("chevron-right")}</button>`;
-  if (state.result || layer === "atlas")
-    return `<div class="archive-link">${archive}</div>`;
-  return `<section class="registry" aria-label="Merit and memorials">
+  if (layer === "atlas") return `<div class="archive-link">${archive}</div>`;
+  return `${tiedDocument(state)}<section class="registry" aria-label="Merit and memorials">
     <span class="illustration art-0"></span>
     <div><p class="overline">Office handbook · Merit</p>
     <p class="quote">${meritDefinition}</p>
@@ -171,21 +176,6 @@ function tally() {
   const tiers = state.threats.flat();
   const seen = observed(tiers, state.meter).length;
   return `<div class="tally"><div><b>${tiers.length}</b> District incidents</div><div><b>${seen}</b> Recorded by court</div></div>`;
-}
-
-function verdict() {
-  const won = state.result === "Victory";
-  const inAtlas = layer === "atlas";
-  return `<div class="planTop final">
-    <p class="overline">${won ? "Imperial Secretariat" : `Defeat · Period ${state.turn}`}</p>
-    <h2 tabindex="-1">${won ? "Certification" : "End of commission"}</h2>
-    <span class="illustration art-${won ? "1" : "0"}"></span>
-    <p class="ruling">${ending(state)}</p>
-    <button class="text" data-view="${inAtlas ? "county" : "atlas"}">${icon("eye")} ${inAtlas ? "Open the Register" : "Open the Atlas"}</button>
-    ${tally()}
-    <button class="primary" data-cmd="restart">${appointmentOnHold ? "Choose another case" : "Take office again"} ${icon("rotate-ccw")}</button>
-    <button class="text" data-cmd="review">Office journal</button>
-    </div>`;
 }
 
 function atlasEntry() {
@@ -238,6 +228,14 @@ function planner(p, result, caution) {
     </div>${p.roster}`;
 }
 
+function practiceBar() {
+  return appointmentOnHold
+    ? `<div class="practice"><b>Practice · ${activeCase.name}</b>
+      ${activeCase.filed ? `<button data-cmd="reconsider">${activeCase.morning ? "Return to the final dispatch" : "Reopen the morning"}</button>` : ""}
+      <button data-cmd="retry">Retry</button><button data-cmd="cases">Cases</button><button data-cmd="resume">Return to term</button></div>`
+    : "";
+}
+
 function render() {
   const focused = document.activeElement;
   const focusIdx = [...document.querySelectorAll("main button")].indexOf(
@@ -248,18 +246,27 @@ function render() {
   $("#storage").textContent = saved
     ? ""
     : "Device storage unavailable. Keep this page open to continue.";
-  const done = state.result;
   const game = $("#game");
-  const p = done
-    ? { board: countyBoard(state, layer) }
-    : view(state, moves, draft, layer);
+  game.classList.toggle("at-close", !!state.result);
+  if (state.result) {
+    plan = next = report = null;
+    game.innerHTML = finalScroll(
+      state,
+      memorials,
+      practiceBar(),
+      appointmentOnHold && activeCase,
+    );
+    $("#spoken").textContent = ending(state);
+    return;
+  }
+  const p = view(state, moves, draft, layer);
   plan = p.action;
   next = plan ? simulateAction(state, plan) : null;
   report = next ? describe(state, plan, next) : null;
   const result = next?.result;
   const caution = result === "Defeat" || report?.danger;
   const inAtlas = layer === "atlas";
-  const opening = state.phase === "Growth" && state.turn === 1 && !done;
+  const opening = state.phase === "Growth" && state.turn === 1;
   const award = records[0]?.memorial;
   // Move the letter out of the way once the player starts aiming a new
   // order. The Secretariat's certificate always closes the correspondence.
@@ -272,11 +279,7 @@ function render() {
           ? commissionFor(state)
           : "";
   const page =
-    (appointmentOnHold
-      ? `<div class="practice"><b>Practice · ${activeCase.name}</b>
-      ${activeCase.filed ? `<button data-cmd="reconsider">${activeCase.morning ? "Return to the final dispatch" : "Reopen the morning"}</button>` : ""}
-      <button data-cmd="retry">Retry</button><button data-cmd="cases">Cases</button><button data-cmd="resume">Return to term</button></div>`
-      : "") +
+    practiceBar() +
     docket(state, next, !!appointmentOnHold) +
     (appointmentOnHold &&
     activeCase.filed &&
@@ -298,26 +301,24 @@ function render() {
       <button class="file-link" data-cmd="memorials">Trace earlier assurances</button></div>`
       : "") +
     notice +
-    (done ? verdict() : inAtlas ? atlasEntry() : planner(p, result, caution));
+    (inAtlas ? atlasEntry() : planner(p, result, caution));
   game.innerHTML = `<section class="table" aria-label="${inAtlas ? "The Atlas of Perfect Harmony" : "Yamen Register and tax calendar"}">${p.board}</section>
-    <section class="planner" aria-label="${done ? "Verdict" : inAtlas ? "Atlas entry" : "Plan an instruction"}">
+    <section class="planner" aria-label="${inAtlas ? "Atlas entry" : "Plan an instruction"}">
       <div class="content">${page}</div>
       ${registry()}
-      ${!done && records.length ? `<button class="recap" data-cmd="review">${icon("history")} Last entry · ${esc(records[0].summary)}</button>` : ""}
+      ${records.length ? `<button class="recap" data-cmd="review">${icon("history")} Last entry · ${esc(records[0].summary)}</button>` : ""}
     </section>`;
-  $("#spoken").textContent = done
-    ? done + " " + ending(state)
-    : inAtlas
-      ? "The Atlas of Perfect Harmony. " + $(".tally").innerText
-      : [
-          layer === "calendar" ? "Tax calendar" : "Yamen Register",
-          p.title,
-          $(".prompt").textContent,
-          result,
-          report?.summary,
-        ]
-          .filter(Boolean)
-          .join(". ");
+  $("#spoken").textContent = inAtlas
+    ? "The Atlas of Perfect Harmony. " + $(".tally").innerText
+    : [
+        layer === "calendar" ? "Tax calendar" : "Yamen Register",
+        p.title,
+        $(".prompt").textContent,
+        result,
+        report?.summary,
+      ]
+        .filter(Boolean)
+        .join(". ");
   if (keyboard && focusIdx >= 0 && focused.id !== "commit") {
     const byLabel = focused.getAttribute("aria-label");
     const all = [...document.querySelectorAll("main button")];
@@ -356,7 +357,7 @@ function commit() {
     if (b.textContent !== changes[i])
       b.closest(".metric").classList.add("changed");
   });
-  if (memorial)
+  if (memorial && !state.result)
     $("#spoken").textContent =
       $(".planner .memorial").innerText + " " + $("#spoken").textContent;
   if (state.result) $(".final h2").focus({ preventScroll: true });
@@ -371,33 +372,33 @@ function startCase(item) {
     memorials,
     layer,
     previousLayer,
+    bookmark: state.result && {
+      top: window.scrollY,
+      unfolded: !$("#county-account").hidden,
+      sections: Array.from(
+        document.querySelectorAll(".final details"),
+        (el) => el.open,
+      ),
+    },
   };
   activeCase = item;
-  state = initRun(1, "censor", item.county, item.inspector);
   records = [];
-  memorials = [];
-  const actions =
-    item.filed && !item.morning
-      ? [...item.actions, ...item.filed]
-      : item.actions;
-  for (const action of actions) {
-    const after = simulateAction(state, action);
-    const entry = makeMemorial(state, action, after);
-    if (entry) memorials.unshift(entry);
-    state = after;
-  }
+  ({ state, memorials } = replayCase(item));
   modal.close();
   refresh();
   window.scrollTo(0, 0);
+  if (state.result) $(".final h2").focus({ preventScroll: true });
 }
 
 function restart() {
   modal.close();
+  const undertaking = $('input[name="undertaking"]:checked').value;
   state = initRun(
     1,
     $('input[name="government"]:checked').value,
     $('input[name="county"]:checked').value,
     $('input[name="inspector"]:checked').value,
+    undertaking === "" ? null : Number(undertaking),
   );
   records = [];
   memorials = [];
@@ -406,6 +407,51 @@ function restart() {
   window.scrollTo(0, 0);
 }
 const commands = {
+  unfold() {
+    const panel = $("#county-account");
+    const trigger = $(".unfold");
+    panel.hidden = !panel.hidden;
+    trigger.setAttribute("aria-expanded", String(!panel.hidden));
+    trigger.querySelector("span:last-of-type").textContent =
+      (panel.hidden ? "Unfold" : "Fold") + " the County Account";
+    if (!panel.hidden) {
+      $("#county-title").focus({ preventScroll: true });
+      panel.scrollIntoView({ block: "start" });
+    }
+  },
+  top() {
+    window.scrollTo(0, 0);
+    $(".final h2").focus({ preventScroll: true });
+  },
+  visit(index) {
+    const visit = state.censor.inspections[index];
+    const file = state.archive.find(
+      (e) =>
+        e.type === "visit" &&
+        e.turn === visit.turn &&
+        e.town === visit.town &&
+        e.credit === visit.credit,
+    );
+    const letter = memorials.findIndex(
+      (m) =>
+        m.inspection?.turn === visit.turn && m.inspection?.town === visit.town,
+    );
+    const notice = inspectionNotice(visit, {
+      county: state.county,
+      inspector: state.inspector,
+      file,
+    });
+    show(
+      "Inspection · Period " + visit.turn,
+      (notice || "<p>Inspection details unavailable.</p>") +
+        (letter >= 0
+          ? `<button class="wide" data-memorial="${letter}">Read the accompanying memorial</button>`
+          : ""),
+    );
+  },
+  readings() {
+    show("Final scrolls", readingIndex());
+  },
   cases() {
     show(
       "Censorate case files",
@@ -421,6 +467,7 @@ const commands = {
       <p class="overline">Yunling · The Magistrate · Period six</p>
       <button class="late-case" data-cmd="wufeng">${portrait(wufeng.inspector)}
         <span><b>${wufeng.name}</b><small>${wufeng.brief}</small></span></button>
+      <button class="wide" data-cmd="paired">Compare the two endings · Reveals the case</button>
       <p class="overline">Jianze · The Accountant</p>
       <div class="menu">${cases.map((item, i) => `<button data-case="${i}"><strong>${item.name}</strong><small>${item.brief}</small></button>`).join("")}</div>
       ${appointmentOnHold ? '<button class="wide" data-cmd="resume">Return to term</button>' : ""}`,
@@ -429,20 +476,34 @@ const commands = {
   wufeng() {
     startCase(wufeng);
   },
+  paired() {
+    show("The Wufeng memorials", wufengStudy());
+  },
+  morning() {
+    startCase({ ...wufeng, morning: true });
+  },
   reconsider() {
-    startCase({ ...activeCase, morning: !activeCase.morning });
+    startCase({ ...wufeng, morning: !activeCase.morning });
   },
   retry() {
-    startCase(activeCase);
+    startCase(activeCase.version ? wufeng : activeCase);
   },
   resume() {
     modal.close();
+    const { bookmark } = appointmentOnHold;
     ({ state, draft, records, memorials, layer, previousLayer } =
       appointmentOnHold);
-    appointmentOnHold = null;
+    appointmentOnHold = activeCase = null;
     moves = legalActions(state);
     render();
-    window.scrollTo(0, 0);
+    if (bookmark) {
+      document.querySelectorAll(".final details").forEach((section, i) => {
+        section.open = bookmark.sections[i];
+      });
+      if (bookmark.unfolded) commands.unfold();
+      else $(".final h2").focus({ preventScroll: true });
+    }
+    window.scrollTo(0, bookmark ? bookmark.top : 0);
   },
   ledger() {
     show("Censorate ledger", ledger(state));
@@ -497,9 +558,12 @@ const commands = {
       { once: true },
     );
   },
-  enlarge() {
+  studies() {
+    show("Painter’s instructions", studies(state.county));
+  },
+  enlarge(town) {
     show("Compare paintings", comparison(state));
-    bindComparison($("#body"), state);
+    bindComparison($("#body"), state, town);
   },
   towns() {
     show("Gazetteer of " + countyOf(state).name, townshipRegister(state));
@@ -517,21 +581,21 @@ const commands = {
   menu() {
     show(
       title,
-      `<div class="menu">${nav("guide", "book-open", "How to play") + nav("rules", "scroll-text", "Full rules") + nav("review", "history", "Office journal") + nav("towns", "map", "District gazetteer") + nav("memorials", "scroll-text", "Memorials to court") + (state.censor ? nav("ledger", "scroll-text", "Censorate ledger") : "") + nav("cases", "book-open", "Censorate case files") + nav("inspect", "scan", "Inspect current position") + nav("restart", "rotate-ccw", appointmentOnHold ? "Choose another case" : "County, government & new term")}</div><p class="foot">${saved ? "Your term saves automatically on this device. Practice moves are temporary." : "Storage unavailable."}</p>`,
+      `<div class="menu">${nav("guide", "book-open", "How to play") + nav("rules", "scroll-text", "Full rules") + nav("review", "history", "Office journal") + nav("towns", "map", "District gazetteer") + nav("memorials", "scroll-text", "Memorials to court") + (state.censor ? nav("ledger", "scroll-text", "Censorate ledger") : "") + nav("cases", "book-open", "Censorate case files") + nav("readings", "scroll-text", "Final scrolls") + nav("inspect", "scan", "Inspect current position") + nav("restart", "rotate-ccw", appointmentOnHold ? "Choose another case" : "County, government & new term")}</div><p class="foot">${saved ? "Your term saves automatically on this device. Practice moves are temporary." : "Storage unavailable."}</p>`,
     );
   },
   review() {
     show(
       "Office journal",
-      records.length
+      (records.length
         ? `<p class="foot">Entries from this session, newest first</p>` +
-            records
-              .map(
-                (r) =>
-                  `<details><summary>${esc(r.label)}</summary>${details(r)}</details>`,
-              )
-              .join("")
-        : "<p>No instructions entered this session.</p>",
+          records
+            .map(
+              (r) =>
+                `<details><summary>${esc(r.label)}</summary>${details(r)}</details>`,
+            )
+            .join("")
+        : "") + termJournal(state, memorials),
     );
   },
   inspect() {
@@ -700,10 +764,16 @@ document.addEventListener(
   true,
 );
 modal.addEventListener("change", ({ target }) => {
-  if (target.name === "county")
+  if (target.name === "county") {
     $("#county-brief").innerHTML = countyBrief(target.value);
+    $("#undertakings").innerHTML = undertakingChoices(target.value);
+  }
   if (target.name === "government")
     $(".choose-inspector").hidden = target.value !== "censor";
+  if (target.name === "treatment")
+    document.querySelectorAll(".study-view figure").forEach((figure, i) => {
+      figure.hidden = i !== Number(target.value);
+    });
 });
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".map-key summary"))
@@ -741,6 +811,10 @@ document.addEventListener("click", (e) => {
       if (target?.getBoundingClientRect().bottom > innerHeight)
         target.scrollIntoView({ block: "nearest" });
     }
+  } else if (b.dataset.visit !== undefined) {
+    commands.visit(Number(b.dataset.visit));
+  } else if (b.dataset.compare !== undefined) {
+    commands.enlarge(Number(b.dataset.compare));
   } else if (b.dataset.file !== undefined) {
     const town = Number(b.dataset.file);
     show(
@@ -753,7 +827,11 @@ document.addEventListener("click", (e) => {
       memorialEntry(memorials[Number(b.dataset.memorial)], state) +
         '<button class="wide" data-cmd="memorials">All memorials</button>',
     );
-  } else if (b.dataset.inquest)
+  } else if (b.dataset.reading)
+    startCase({ ...readings[b.dataset.reading], reading: true });
+  else if (b.dataset.ending)
+    startCase({ ...wufeng, version: b.dataset.ending });
+  else if (b.dataset.inquest)
     startCase({ ...inquest, inspector: b.dataset.inquest });
   else if (b.dataset.case !== undefined)
     startCase(cases[Number(b.dataset.case)]);

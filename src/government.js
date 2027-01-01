@@ -4,7 +4,10 @@ import {
   recorded,
   dispatchCredit,
 } from "./rules.js";
-import { sites, SIDE, account, arrange, figure } from "./scenes.js";
+import { sites, account } from "./scenes.js";
+import { townDetail } from "./compare.js";
+import { matchingStudies } from "./plates.js";
+import { undertakingChoices } from "./undertaking.js";
 import { counties, countyOf, fiscalRule, wealthLabel } from "./counties.js";
 import {
   inspectors,
@@ -70,6 +73,7 @@ export function appointment(s) {
         .join("")}</div>
       <div id="county-brief" aria-live="polite">${countyBrief(s.county)}</div>
     </fieldset>
+    <fieldset id="undertakings" aria-live="polite">${undertakingChoices(s.county)}</fieldset>
     <fieldset class="choose-government"><legend>System of government</legend>
       <div class="pick-row">${Object.entries(governments)
         .map(
@@ -107,7 +111,7 @@ const tieNote = (tie) =>
 
 export function docket(s, next, practice = false) {
   const { name, names } = countyOf(s);
-  const heading = `<button class="mandate" data-cmd="restart">${name} · ${governments[s.government]} ${icon("chevron-right")}<span>${practice ? "Choose another case" : "Choose county &amp; government"}</span></button>`;
+  const heading = `<button class="mandate" data-cmd="restart">${name} · ${governments[s.government]} ${icon("chevron-right")}<span>${practice ? "Choose another case" : "Choose county, government &amp; undertaking"}</span></button>`;
   if (!s.censor || s.result) return heading;
   const { progress } = s.censor;
   const order = s.phase === "Held" ? s.held : s.selected[0];
@@ -199,7 +203,6 @@ export function inspectionNotice(visit, context = {}) {
   const recordedFile = context.file ?? context.archive?.at(-1);
   const inspector = context.inspector ?? "accountant";
   if (!site || !Array.isArray(incidents) || !Number.isInteger(merit)) return "";
-  const [x, y, size] = site.crop;
   const snapshot = {
     county: context.county,
     threats: { [town]: incidents },
@@ -207,6 +210,7 @@ export function inspectionNotice(visit, context = {}) {
   };
   const omitted = incidents.filter((t) => !recorded(t, merit));
   const evidence = inspectionEvidence(context, recordedFile);
+  const study = matchingStudies(context.county ?? "jianze", incidents, merit);
   const reply = !visit.censure
     ? officer.pass
     : inspector === "investigator" && !recordedFile?.incoming
@@ -223,21 +227,13 @@ export function inspectionNotice(visit, context = {}) {
     <div class="letter">${portrait(inspector)}<div><b>${officer.name} · ${officer.title}</b>
     <p class="quote">“${reply}”</p></div></div>
     ${evidence ? `<p class="evidence">${evidence}</p>` : ""}
-    <div class="spread" style="--size:${(100 * SIDE) / size}%;--west:${(-100 * x) / size}%;--north:${(-100 * y) / size}%">
-      <div class="pair">${[false, true]
-        .map(
-          (atlas) =>
-            `<div class="leaf" aria-hidden="true"><div class="page ${atlas ? "imperial" : "register"}">${arrange(
-              snapshot,
-              town,
-            )
-              .map((group) => figure(group, atlas))
-              .join("")}</div></div>`,
-        )
-        .join("")}</div>
+    <div class="spread">
+      <div class="pair">${townDetail(snapshot, town, false)}${townDetail(snapshot, town, true)}</div>
       <div class="pair-caption"><div><b>Yamen Register</b>${unrest(incidents)}</div><div><b>Imperial Atlas</b>${esc(account(snapshot, town, true))}</div></div>
     </div>
     <p class="annotation">${annotation} The file is closed.</p>
+    ${study ? `<details class="inspection-study"><summary>Examine the gathering · ${merit} Merit</summary>${study}</details>` : ""}
+    <div class="marginal-scene ${inspector}" aria-hidden="true"></div>
     ${fileLink(context, town)}
   </section>`;
 }

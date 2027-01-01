@@ -443,8 +443,6 @@ pre {
   color: var(--muted);
   display: block;
 }
-.final .illustration { width: clamp(86px, 15vh, 150px); margin: 24px auto; }
-.final .primary { margin-top: 14px; }
 #spoken {
   position: absolute;
   width: 1px;
@@ -453,13 +451,11 @@ pre {
   overflow: hidden;
 }
 #game-update {
-  position: fixed;
-  right: 10px;
-  top: 10px;
-  background: var(--ink);
-  color: white;
-  z-index: 5;
+  background: var(--gold);
+  color: var(--ink);
+  border-bottom: 1px solid var(--ink);
 }
+#game-update button { width: 100%; text-decoration: underline; }
 button#close { font-size: 17px; }
 @media (hover: hover) {
   nav button:hover { color: #ffd27b; }

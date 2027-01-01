@@ -6,7 +6,9 @@ Merit is the court’s recognition of your service in the Great Pacification. Ea
 
 ## Take office
 
-Select **Choose county & government** above the planner or **Menu → County, government & new term**. Expand **Opening Register and tax roll** to compare staffing, incidents, wealth and collection dates before beginning a term.
+Select **Choose county, government & undertaking** above the planner or **Menu → County, government & new term**. Expand **Opening Register and tax roll** to compare staffing, incidents, wealth and collection dates before beginning a term.
+
+You may privately undertake to leave one of two troubled townships peaceful. Open the tied document to follow its file. The undertaking carries no Merit or penalty. It is kept if there is no unrest in that township when you leave office, whatever the Emperor decides.
 
 | County | Circumstances | Opening problem |
 | --- | --- | --- |
@@ -39,9 +41,21 @@ Ties go to outstanding report credit and then register order. A visit clears the
 
 Try **Menu → Censorate case files → The pass at dusk** to compare three inspectors facing the same order. **The Wufeng memorials** lets you reopen the morning that led to a disastrous final dispatch. Practice leaves your own term untouched. The [county study](docs/counties.md) contains solutions, measurements and replay instructions. The [earlier government study](docs/governments.md) covers Jianze with the Accountant.
 
+## The County’s Last Word
+
+Read the verdict and the final Imperial Atlas. Expand the court’s list of accomplishments or an inspector’s findings. **Unfold the County Account** to open your undertaking, read the Yamen Register and examine the greatest discrepancy. Select a township in either painting to follow its entries back to their memorials.
+
+**Menu → Final scrolls** contains completed terms you can examine without replacing your save. Start with **Compare the two endings** in Yunling. Then read the **First certificate** and **Second certificate** in Jianze. The Emperor issues the same proclamation twice. The first Register is quiet. The second lists ten incidents, four in the very township the magistrate promised to leave peaceful.
+
+The [illustrated study](docs/last-word.md) explains the reconstructions, the evidence behind the accounts and the checks on the fifteen published routes.
+
 ## Run
 
 Use Node 22.12+ and run `npm ci`, `npm test`, and `npm run dev`. For the installable offline version, run `npm run build` and `npm run preview`.
+
+**Updating an installed copy** · Select **Load update** below the header when a new version is ready. Older builds can obscure this button. Once the update has downloaded, close all game tabs and windows, allow the new version to activate and reopen the game. Keep the site’s stored data to retain the current term.
+
+`npm run test:browser` builds the game and replays the county routes offline in Chromium. It uses `/usr/bin/chromium`, `CHROME_PATH` or a browser installed with `npx playwright-core install chromium`. See the [browser checks](docs/last-word.md#verification) for coverage.
 
 Choose an instruction and select a town by its building or sign. Grey choices show the posts and measures ahead. Open a roster entry for details. The forecast shows what will change. Open it for the full list, then confirm with the arrow to save your move locally. Press and hold a morning order to check its range.
 
@@ -52,7 +66,7 @@ Choose an instruction and select a town by its building or sign. Grey choices sh
 - **Imperial Atlas** shows the last confirmed position as it will appear at court. Under *Faithful Survey* the same gatherings appear in color. At 6 Merit the court paints petitions as signs of good government. At 12 a riot might become a silk market or a lantern procession. At 18 revolts become ceremonies and the court declares the county exemplary. Reinterpreted incidents can still cause Outbreaks.
 - **Compare** opens both paintings without the map controls. Select a town for a closer look. Choose **Side by side** to see both paintings together, or drag the divider across the scene. Closing the comparison preserves your draft.
 
-After the verdict, compare both views of the final district. The Guide and menu include the full rules, journal, memorials, saved position and restart.
+The Guide and menu include the full rules, journal, memorials, saved position and restart.
 
 ## Interface
 

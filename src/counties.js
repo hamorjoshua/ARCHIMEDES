@@ -49,6 +49,7 @@ export const counties = {
     wealth: [0, 0, 0, 0, 0, 0, 0, 0, 0],
     officials: [0, 0, 0, 0, 1, 0, 0, 0, 0],
     unrest: [[2], [], [1], [], [], [], [], [], [2]],
+    undertakings: [0, 8],
   },
   yanchi: {
     name: "Yanchi",
@@ -92,6 +93,7 @@ export const counties = {
     wealth: [-1, 0, 1, -1, 0, 1, -1, 0, 1],
     officials: [1, 0, 0, 0, 2, 0, 0, 0, 0],
     unrest: [[3], [], [2], [], [], [], [], [1], [3]],
+    undertakings: [0, 2],
   },
   yunling: {
     name: "Yunling",
@@ -135,6 +137,7 @@ export const counties = {
     wealth: [-1, -1, -1, -1, 0, 0, 1, 1, 0],
     officials: [0, 0, 0, 1, 0, 0, 1, 0, 1],
     unrest: [[3], [2], [], [2], [], [], [3], [], []],
+    undertakings: [0, 1],
   },
   shouguan: {
     name: "Shouguan",
@@ -175,6 +178,7 @@ export const counties = {
     wealth: [0, -1, -1, 0, 1, -1, 1, 0, -1],
     officials: [1, 0, 0, 0, 1, 0, 0, 1, 0],
     unrest: [[2], [3], [1], [], [], [3], [], [], [2]],
+    undertakings: [1, 8],
   },
 };
 
