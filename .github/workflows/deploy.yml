@@ -76,7 +76,8 @@ jobs:
           path: build
       - name: Publish the tested bundle
         run: |
-          rsync -a --delete --exclude='.git' --exclude='.github' build/ site/
+          # By size and date alone, rsync can mistake a new index.html for the old one.
+          rsync -a --checksum --delete --exclude='.git' --exclude='.github' build/ site/
           touch site/.nojekyll
           git -C site config user.name 'github-actions[bot]'
           git -C site config user.email '41898282+github-actions[bot]@users.noreply.github.com'
